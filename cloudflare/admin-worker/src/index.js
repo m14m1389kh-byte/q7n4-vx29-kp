@@ -469,7 +469,7 @@ function allowedOrigin(request, env) {
   return allowed.includes(origin) ? origin : "";
 }
 function corsHeaders(origin) {
-  return { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "access-control-allow-credentials": "true", "vary": "Origin" };
+  return { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" };
 }
 function cookie(value, maxAge) {
   return COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
