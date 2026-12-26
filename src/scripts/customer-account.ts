@@ -7,8 +7,10 @@ if (panel) {
   const authForm = $('[data-auth-form]') as HTMLFormElement;
   const status = $('[data-auth-status]');
   let mode: 'login' | 'register' = 'login';
-  let user: {id:string;email:string;displayName:string}|null = null;
+  let user: {id:string;email:string;displayName:string;phone?:string}|null = null;
   let activeThread = '';
+  let activeThreadStatus = 'open';
+  let supportFilter: 'open' | 'closed' = 'open';
   let sessionToken = '';
   try { sessionToken = sessionStorage.getItem('asfiyae-customer-session') || ''; } catch {}
   const t = (faText:string,enText:string) => fa ? faText : enText;
@@ -64,28 +66,55 @@ if (panel) {
   }
   async function renderThreads(items:any[]) {
     const target=$('[data-threads-list]');target.replaceChildren();
-    if(!items.length) return empty(target,t('هنوز گفت‌وگویی ندارید. از فرم بالا پیام جدیدی ارسال کنید.','No conversations yet. Start one using the form above.'));
-    for(const item of items){const card=node('article','account-item','');card.append(node('strong','',item.subject),node('small','',t('آخرین فعالیت: ','Last activity: ')+fmtDate(item.last_message_at)));const open=node('button','',t('باز کردن گفت‌وگو','Open conversation'));open.type='button';open.addEventListener('click',()=>openThread(item.id,item.subject));card.append(open);target.append(card);}
+    const visible=items.filter((item:any)=>supportFilter==='closed'?item.status==='closed':item.status!=='closed');
+    if(!visible.length) return empty(target,supportFilter==='closed'?t('تیکت بسته‌ای ندارید.','No closed tickets.'):t('تیکت بازی ندارید؛ برای شروع تیکت جدید بسازید.','No open tickets. Create a new ticket to get started.'));
+    for(const item of visible){
+      const card=node('article','account-item','');
+      const state=item.status==='closed'?t('بسته','Closed'):item.status==='waiting'?t('در انتظار پاسخ شما','Waiting for you'):t('باز','Open');
+      card.append(node('strong','',item.subject),node('small','',state+' · '+t('آخرین فعالیت: ','Last activity: ')+fmtDate(item.last_message_at)));
+      const open=node('button','btn btn-ghost account-compact-btn',t('باز کردن گفتگو','Open chat'));open.type='button';open.addEventListener('click',()=>openThread(item.id,item.subject,item.status));card.append(open);target.append(card);
+    }
   }
-  async function openThread(id:string,subject:string) {
-    activeThread=id;$('[data-chat-title]').textContent=subject;$('[data-threads-list]').hidden=true;$('[data-new-thread]').hidden=true;$('[data-chat]').hidden=false;
+  async function openThread(id:string,subject:string,statusValue='open') {
+    activeThread=id;activeThreadStatus=statusValue;
+    $('[data-chat-title]').textContent=subject;
+    $('[data-threads-list]').hidden=true;$('[data-new-thread]').hidden=true;$('[data-chat]').hidden=false;
     await loadThread();
   }
   async function loadThread() {
     const result=await request('/api/customer/support/'+activeThread);
+    activeThreadStatus=result.thread.status;
+    $('[data-chat-status]').textContent=activeThreadStatus==='closed'?t('این تیکت بسته شده است','This ticket is closed'):activeThreadStatus==='waiting'?t('در انتظار پاسخ شما','Waiting for your reply'):t('تیکت باز','Open ticket');
+    $('[data-ticket-close]').hidden=activeThreadStatus==='closed';
+    $('[data-ticket-reopen]').hidden=activeThreadStatus!=='closed';
+    $('[data-chat-form]').hidden=activeThreadStatus==='closed';
     const target=$('[data-chat-messages]');target.replaceChildren();
-    for(const msg of result.messages){const bubble=node('article','account-message',msg.body);bubble.dataset.sender=msg.sender_type;bubble.append(node('small','',msg.sender_type==='admin'?t('پشتیبانی','Support'):t('شما','You')+' · '+fmtDate(msg.created_at)));target.append(bubble);}
+    for(const msg of result.messages){
+      const bubble=node('article','account-message','');bubble.dataset.sender=msg.sender_type;
+      bubble.append(node('small','',(msg.sender_type==='admin'?t('مدیر پشتیبانی','Admin'):t('شما','You'))+' · '+fmtDate(msg.created_at)));
+      bubble.append(node('p','',msg.body));target.append(bubble);
+    }
     target.scrollTop=target.scrollHeight;
+  }
+  async function refreshThreads() {
+    const result=await request('/api/customer/support');
+    await renderThreads(result.threads);
+    const unread=result.threads.reduce((total:number,item:any)=>total+Number(item.unread_count||0),0);
+    $('[data-support-count]').textContent=String(unread||result.threads.length);
+    $('[data-stat-unread]').textContent=String(unread);
   }
   function setView(view:string) {
     panel.querySelectorAll<HTMLElement>('[data-view]').forEach(el=>el.hidden=el.dataset.view!==view);
     panel.querySelectorAll<HTMLButtonElement>('[data-account-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.accountView===view));
     if(view==='overview') loadOverview().catch(()=>{});
+    if(view==='support') refreshThreads().catch(()=>{});
+    if(view==='profile' && user) { const form=$('[data-profile-form]') as HTMLFormElement; (form.elements.namedItem('displayName') as HTMLInputElement).value=user.displayName; (form.elements.namedItem('email') as HTMLInputElement).value=user.email; (form.elements.namedItem('phone') as HTMLInputElement).value=user.phone||''; }
   }
   async function enter(userData:any, token?:string) {
     if(token){sessionToken=token;try{sessionStorage.setItem('asfiyae-customer-session',token);}catch{}}
-    user={id:userData.id,email:userData.email,displayName:userData.displayName};
+    user={id:userData.id,email:userData.email,displayName:userData.displayName,phone:userData.phone||''};
     $('[data-user-name]').textContent=user.displayName;$('[data-user-email]').textContent=user.email;
+    const profile=$('[data-profile-form]') as HTMLFormElement; (profile.elements.namedItem('displayName') as HTMLInputElement).value=user.displayName; (profile.elements.namedItem('email') as HTMLInputElement).value=user.email; (profile.elements.namedItem('phone') as HTMLInputElement).value=user.phone||'';
     setLoggedIn(true);setView('overview');
     try {
       const data=await request('/api/customer/favorites');
@@ -116,11 +145,43 @@ if (panel) {
     finally{submit.disabled=false;}
   });
   panel.querySelectorAll<HTMLButtonElement>('[data-account-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.accountView!)));
-  $('[data-account-bot]').addEventListener('click',()=>{panel.close();document.querySelector<HTMLButtonElement>('.as-launch')?.click();});
+  $('[data-account-view="assistant"]').addEventListener('click',()=>{
+    setView('assistant');
+    const host=document.querySelector<HTMLElement>('[data-assistant]');
+    const slot=$('[data-assistant-slot]');
+    if(host&&host.parentElement!==slot)slot.append(host);
+    const launch=host?.querySelector<HTMLButtonElement>('.as-launch');
+    if(host&&launch&&!host.classList.contains('is-open'))launch.click();
+  });
+  $('[data-assistant-back]').addEventListener('click',()=>{
+    const host=document.querySelector<HTMLElement>('[data-assistant]');
+    const launch=host?.querySelector<HTMLButtonElement>('.as-launch');
+    if(host?.classList.contains('is-open'))launch?.click();
+    setView('overview');
+  });
   $('[data-account-logout]').addEventListener('click',async()=>{try{await request('/api/customer/logout',{method:'POST'});}catch{}sessionToken='';try{sessionStorage.removeItem('asfiyae-customer-session');}catch{}user=null;setLoggedIn(false);setMode('login');});
-  $('[data-new-thread]').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;const data=new FormData(form);try{await request('/api/customer/support',{method:'POST',body:JSON.stringify({subject:data.get('subject'),body:data.get('body')})});form.reset();await loadOverview();}catch{showStatus(t('ارسال پیام ناموفق بود.','Could not send message.'),true);}});
-  $('[data-chat-back]').addEventListener('click',()=>{$('[data-chat]').hidden=true;$('[data-threads-list]').hidden=false;$('[data-new-thread]').hidden=false;activeThread='';});
-  $('[data-chat-form]').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;const data=new FormData(form);try{await request('/api/customer/support/'+activeThread+'/messages',{method:'POST',body:JSON.stringify({body:data.get('body')})});form.reset();await loadThread();}catch{showStatus(t('ارسال پیام ناموفق بود.','Could not send message.'),true);}});
+  $('[data-ticket-new]').addEventListener('click',()=>{$('[data-chat]').hidden=true;$('[data-threads-list]').hidden=true;$('[data-new-thread]').hidden=false;});
+  $('[data-ticket-cancel]').addEventListener('click',()=>{$('[data-new-thread]').hidden=true;$('[data-threads-list]').hidden=false;});
+  panel.querySelectorAll<HTMLButtonElement>('[data-ticket-filter]').forEach(button=>button.addEventListener('click',()=>{
+    supportFilter=button.dataset.ticketFilter as 'open'|'closed';
+    panel.querySelectorAll<HTMLButtonElement>('[data-ticket-filter]').forEach(item=>item.classList.toggle('is-active',item===button));
+    $('[data-chat]').hidden=true;$('[data-new-thread]').hidden=true;$('[data-threads-list]').hidden=false;
+    refreshThreads().catch(()=>{});
+  }));
+  $('[data-new-thread]').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;const data=new FormData(form);try{const result=await request('/api/customer/support',{method:'POST',body:JSON.stringify({subject:data.get('subject'),body:data.get('body')})});form.reset();supportFilter='open';panel.querySelectorAll<HTMLButtonElement>('[data-ticket-filter]').forEach(item=>item.classList.toggle('is-active',item.dataset.ticketFilter==='open'));await refreshThreads();await openThread(result.thread.id,result.thread.subject,result.thread.status);}catch{showStatus(t('ایجاد تیکت ناموفق بود.','Could not create ticket.'),true);}});
+  $('[data-chat-back]').addEventListener('click',()=>{$('[data-chat]').hidden=true;$('[data-threads-list]').hidden=false;activeThread='';refreshThreads().catch(()=>{});});
+  $('[data-chat-form]').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;const data=new FormData(form);try{await request('/api/customer/support/'+activeThread+'/messages',{method:'POST',body:JSON.stringify({body:data.get('body')})});form.reset();await loadThread();}catch{showStatus(t('ارسال پیام ناموفق بود.','Could not send message.'),true);}});
+  async function changeTicketStatus(next:'open'|'closed') { if(!activeThread)return;try{await request('/api/customer/support/'+activeThread+'/status',{method:'PATCH',body:JSON.stringify({status:next})});activeThreadStatus=next;if(next==='open'){supportFilter='open';panel.querySelectorAll<HTMLButtonElement>('[data-ticket-filter]').forEach(item=>item.classList.toggle('is-active',item.dataset.ticketFilter==='open'));}await loadThread();await refreshThreads();}catch{showStatus(t('تغییر وضعیت تیکت ناموفق بود.','Could not update ticket status.'),true);} }
+  $('[data-ticket-close]').addEventListener('click',()=>changeTicketStatus('closed'));
+  $('[data-ticket-reopen]').addEventListener('click',()=>changeTicketStatus('open'));
+  $('[data-profile-form]').addEventListener('submit',async event=>{
+    event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;
+    const data=new FormData(form);const submit=form.querySelector<HTMLButtonElement>('button[type=submit]')!;submit.disabled=true;
+    const profileStatus=$('[data-profile-status]');
+    try{const result=await request('/api/customer/profile',{method:'PUT',body:JSON.stringify({displayName:data.get('displayName'),phone:data.get('phone')})});user=result.user;$('[data-user-name]').textContent=user!.displayName;profileStatus.textContent=t('مشخصات با موفقیت ذخیره شد.','Profile updated.');profileStatus.dataset.state='success';}
+    catch{profileStatus.textContent=t('ذخیره مشخصات انجام نشد.','Could not save profile.');profileStatus.dataset.state='error';}
+    finally{submit.disabled=false;}
+  });
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.open)panel.close();});
   setMode('login');setLoggedIn(false);
   document.addEventListener('asfiyae:favorites-updated',()=>{if(user)loadOverview().catch(()=>{});});
