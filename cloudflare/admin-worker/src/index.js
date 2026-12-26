@@ -5,7 +5,7 @@ import { applyProjectChanges, cleanProjects, getProjectChanges } from "./project
 import { makePortfolioCommitFiles, validatePortfolioImage } from "./portfolio-transaction.js";
 import { createPortfolioCommit } from "./github-git.js";
 import { createOrder, listOrders, updateOrder, deleteOrder } from "./orders.js";
-import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, adminSupportThreads, adminSupportMessages, adminReplySupport } from "./customers.js";
+import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, updateCustomerThreadStatus, customerUpdateProfile, adminSupportThreads, adminSupportMessages, adminReplySupport } from "./customers.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -566,7 +566,8 @@ async function handle(request, env) {
       }
       const user = await customerSession(request, env);
       if (!user) return json({ error: "customer_unauthorized" }, 401, headers);
-      if (path === "/api/customer/me" && request.method === "GET") return json({ user: { id: user.id, email: user.email, displayName: user.displayName, createdAt: user.createdAt } }, 200, headers);
+      if (path === "/api/customer/me" && request.method === "GET") return json({ user: { id: user.id, email: user.email, displayName: user.displayName, phone: user.phone || "", createdAt: user.createdAt } }, 200, headers);
+      if (path === "/api/customer/profile" && request.method === "PUT") { const data = await readBody(2048); return json({ user: await customerUpdateProfile(env,user,data) }, 200, headers); }
       if (path === "/api/customer/favorites" && request.method === "GET") return json({ favorites: await customerFavorites(env, user.id) }, 200, headers);
       if (path === "/api/customer/favorites" && request.method === "POST") {
         const data = await readBody(2048);
@@ -578,6 +579,8 @@ async function handle(request, env) {
         const data = await readBody(8192);
         return json({ thread: await createCustomerThread(env, user, data) }, 201, headers);
       }
+      const statusMatch = path.match(new RegExp("^/api/customer/support/([a-f0-9-]{36})/status$", "i"));
+      if (statusMatch && request.method === "PATCH") { const data = await readBody(2048); return json(await updateCustomerThreadStatus(env,user.id,statusMatch[1],data.status),200,headers); }
       const threadMatch = path.match(new RegExp("^/api/customer/support/([a-f0-9-]{36})(?:/messages)?$", "i"));
       if (threadMatch && path.endsWith("/messages") && request.method === "POST") {
         const data = await readBody(8192);
@@ -587,7 +590,7 @@ async function handle(request, env) {
       return json({ error: "not_found" }, 404, headers);
     } catch (error) {
       const code = String(error?.message || "");
-      if (["invalid_email","invalid_name","weak_password","invalid_message","invalid_favorite","invalid_request"].includes(code)) return json({ error: code }, 400, headers);
+      if (["invalid_email","invalid_name","weak_password","invalid_message","invalid_favorite","invalid_phone","invalid_thread_status","invalid_request"].includes(code)) return json({ error: code }, 400, headers);
       if (code === "email_exists") return json({ error: code }, 409, headers);
       if (code === "rate_limited") return json({ error: code }, 429, headers);
       if (code === "invalid_credentials" || code === "customer_unauthorized") return json({ error: "invalid_credentials" }, 401, headers);
