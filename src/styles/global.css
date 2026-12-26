@@ -68,6 +68,7 @@ button, summary { cursor: pointer; }
   .hdr-row { gap: .4rem; }
   .hdr-brand { gap: .2rem; }
   .hdr-actions { gap: 0; }
+  .hdr-actions .top-search { display: none; }
   .hdr-actions .lang { padding-inline: .35rem; }
 }
 
