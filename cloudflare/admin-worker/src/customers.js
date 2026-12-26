@@ -61,8 +61,8 @@ async function createCustomerSession(userId, env) {
   const now = new Date(), expires = new Date(now.getTime() + SESSION_SECONDS * 1000);
   await env.ORDERS_DB.prepare("INSERT INTO customer_sessions(token_hash,user_id,created_at,expires_at,last_seen_at) VALUES(?,?,?,?,?)")
     .bind(await sha256(token),userId,now.toISOString(),expires.toISOString(),now.toISOString()).run();
-  const user = await env.ORDERS_DB.prepare("SELECT id,email,display_name,created_at FROM customer_users WHERE id = ?").bind(userId).first();
-  return { token, user: { id: user.id, email: user.email, displayName: user.display_name, createdAt: user.created_at }, maxAge: SESSION_SECONDS };
+  const user = await env.ORDERS_DB.prepare("SELECT id,email,display_name,phone,created_at FROM customer_users WHERE id = ?").bind(userId).first();
+  return { token, user: { id: user.id, email: user.email, displayName: user.display_name, phone: user.phone || "", createdAt: user.created_at }, maxAge: SESSION_SECONDS };
 }
 export async function customerSession(request, env) {
   const token = cookieToken(request);
@@ -70,11 +70,11 @@ export async function customerSession(request, env) {
   const hash = await sha256(token), now = nowIso();
   await env.ORDERS_DB.prepare("DELETE FROM customer_sessions WHERE expires_at<=?").bind(now).run();
   await env.ORDERS_DB.prepare("DELETE FROM customer_auth_attempts WHERE attempted_at<?").bind(new Date(Date.now()-24*60*60*1000).toISOString()).run();
-  const session = await env.ORDERS_DB.prepare("SELECT s.user_id,u.email,u.display_name,u.status,u.created_at FROM customer_sessions s JOIN customer_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?")
+  const session = await env.ORDERS_DB.prepare("SELECT s.user_id,u.email,u.display_name,u.phone,u.status,u.created_at FROM customer_sessions s JOIN customer_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?")
     .bind(hash,now).first();
   if (!session || session.status !== "active") return null;
   await env.ORDERS_DB.prepare("UPDATE customer_sessions SET last_seen_at=? WHERE token_hash=?").bind(now,hash).run();
-  return { id: session.user_id, email: session.email, displayName: session.display_name, createdAt: session.created_at, tokenHash: hash };
+  return { id: session.user_id, email: session.email, displayName: session.display_name, phone: session.phone || "", createdAt: session.created_at, tokenHash: hash };
 }
 export async function customerLogout(request, env) {
   const token = cookieToken(request);
@@ -147,4 +147,25 @@ export async function adminReplySupport(env, threadId, data, adminEmail) {
     env.ORDERS_DB.prepare("UPDATE support_threads SET status=?,updated_at=?,last_message_at=? WHERE id=?").bind(status,now,now,threadId)
   ]);
   return { ok:true };
+}
+
+
+export async function customerUpdateProfile(env, user, data) {
+  const displayName = cleanText(data?.displayName, 80);
+  const phone = cleanText(data?.phone, 24);
+  if (displayName.length < 2) throw new Error("invalid_name");
+  if (phone && !/^[+0-9 ()-]{7,24}$/.test(phone)) throw new Error("invalid_phone");
+  const now = nowIso();
+  await env.ORDERS_DB.prepare("UPDATE customer_users SET display_name=?,phone=?,updated_at=? WHERE id=?")
+    .bind(displayName, phone || null, now, user.id).run();
+  return { id:user.id, email:user.email, displayName, phone, createdAt:user.createdAt };
+}
+
+export async function updateCustomerThreadStatus(env, userId, threadId, status) {
+  if (!["open","closed"].includes(status)) throw new Error("invalid_thread_status");
+  const thread = await env.ORDERS_DB.prepare("SELECT id FROM support_threads WHERE id=? AND user_id=?").bind(threadId,userId).first();
+  if (!thread) throw new Error("thread_not_found");
+  const now = nowIso();
+  await env.ORDERS_DB.prepare("UPDATE support_threads SET status=?,updated_at=? WHERE id=? AND user_id=?").bind(status,now,threadId,userId).run();
+  return { ok:true, status };
 }
