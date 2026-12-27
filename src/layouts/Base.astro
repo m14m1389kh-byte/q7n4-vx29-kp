@@ -37,8 +37,8 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
       (() => {
         const root = document.documentElement;
         const api = 'https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme';
-        const colorFields = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted","gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText","ctaSheen","ctaButtonBg","ctaButtonText"];
-        const percentFields = ['ctaSheenOpacity', 'glowOpacity', 'bgGlow1Opacity', 'bgGlow2Opacity', 'glassStartOpacity', 'glassEndOpacity', 'edgeOpacity', 'buttonHoverBrightness'];
+        const colorFields = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted","gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText","ctaSheen","ctaButtonBg","ctaButtonText","ribbonStart","ribbonMid","ribbonAccent","ribbonEnd","networkColor"];
+        const percentFields = ['ctaSheenOpacity', 'glowOpacity', 'bgGlow1Opacity', 'bgGlow2Opacity', 'glassStartOpacity', 'glassEndOpacity', 'edgeOpacity', 'buttonHoverBrightness', 'ribbonOpacity', 'networkOpacity'];
         const pixelFields = ['buttonRadius', 'cardRadius', 'headerBlur', 'buttonLift', 'cardLift'];
         const updateBrandAssets = () => {
           const color = getComputedStyle(root).getPropertyValue('--primary').trim();

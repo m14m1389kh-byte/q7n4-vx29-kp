@@ -42,6 +42,10 @@ const theme = () => send({
   type: 'theme',
   color: getComputedStyle(root).getPropertyValue('--primary').trim(),
   dark: root.dataset.theme === 'dark',
+  ribbonColors: ['--ribbon-start','--ribbon-mid','--ribbon-accent','--ribbon-end'].map(name => getComputedStyle(root).getPropertyValue(name).trim()),
+  ribbonOpacity: parseFloat(getComputedStyle(root).getPropertyValue('--ribbon-opacity')) || 0,
+  networkColor: getComputedStyle(root).getPropertyValue('--network-color').trim(),
+  networkOpacity: parseFloat(getComputedStyle(root).getPropertyValue('--network-opacity')) || 0,
 });
 // پشت صفحه‌ی لودینگ و در برگه‌ی پنهان فقط یک فریم ثابت کافی است
 const run = () => send({
@@ -56,6 +60,7 @@ document.addEventListener('visibilitychange', run);
 still.addEventListener('change', run);
 
 new MutationObserver(theme).observe(root, { attributeFilter: ['data-theme'] });
+root.addEventListener('asfiyae:themechange', theme);
 
 if ('IntersectionObserver' in window) {
   const viewportObserver = new IntersectionObserver(([entry]) => {
