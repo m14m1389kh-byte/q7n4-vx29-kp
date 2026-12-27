@@ -319,3 +319,22 @@ test("project order form restricts field character sets and uses clear stacked i
   assert.ok(orderForm.includes("required><span>{fa ? 'قبول کردن ذخیره اطلاعات شخصی' : 'Accept personal data storage'} <i class=\"required-mark\" aria-hidden=\"true\">*</i></span></label>"));
   assert.doesNotMatch(orderForm, /order-privacy-note/);
 });
+
+
+test("customer ticket bubbles match the assistant message geometry and visual roles", () => {
+  const account = readFileSync(new URL("src/components/AccountPanel.astro", root), "utf8");
+  const assistant = readFileSync(new URL("src/styles/assistant.css", root), "utf8");
+  assert.match(assistant, /\.as-msg \{[^}]*max-width: 88%[^}]*padding: \.6rem \.85rem[^}]*border-radius: 1\.1rem/);
+  assert.match(account, /\.account-message\{[^}]*max-width:88%[^}]*padding:\.6rem \.85rem[^}]*border-radius:1\.1rem/);
+  assert.match(account, /\.account-message\[data-sender=admin\]\{[^}]*background:var\(--subtle\)[^}]*border-start-start-radius:\.35rem/);
+  assert.match(account, /\.account-message\[data-sender=user\]\{[^}]*background:var\(--grad\)[^}]*border-start-end-radius:\.35rem/);
+  assert.doesNotMatch(account, /\[dir=rtl\] \.account-message\[data-sender=user\]/);
+});
+
+test("admin panel consumes every published site theme palette token", () => {
+  const tokenMap = {bg:"--bg",surface:"--surface",subtle:"--soft",border:"--line",text:"--text",muted:"--muted",primary:"--primary",primaryHover:"--primary-hover",primarySoft:"--primary-soft"};
+  for (const [token, cssName] of Object.entries(tokenMap)) {
+    assert.ok(adminHtml.includes('"' + cssName + '":palette.' + token), "admin theme should apply " + token);
+  }
+  assert.match(adminHtml, /root\.style\.colorScheme=root\.dataset\.theme==="dark"\?"dark":"light"/);
+});
