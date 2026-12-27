@@ -1007,5 +1007,4 @@ html.mobile-lite :is(.pf-card, .sp-grid li, .team-text, .ab-clients li, .ab-ways
 /* مات‌بودن باکس‌ها در حالت تاریک: همه‌ی سطوح شیشه‌ای به ۸۰٪ می‌رسند تا مثل قبل شفاف نباشند.
    --frost تاریک در تعریف توکن‌ها ۸۰٪ شده؛ این‌جا سطوحی که درصد ثابت دارند هم در تاریک ۸۰٪ می‌شوند. */
 :root[data-theme='dark'] body .hdr { background-color: color-mix(in srgb, var(--surface) 80%, transparent); }
-:root[data-theme='dark'] body :is(.lab-intro, .lab-hint) { background-color: color-mix(in srgb, var(--surface) 80%, transparent); background-image: var(--gloss); }
 :root[data-theme='dark'] body :is(.search-modal, .pf-viewer, .lab-modal) { background-color: color-mix(in srgb, var(--surface) 80%, transparent); }
