@@ -15,6 +15,29 @@ const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "we
 const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
 const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 const SECURITY_EVENT_SECONDS = 5 * 24 * 60 * 60;
+const SOCIAL_DEFAULTS = [
+  { id: "eitaa", title: { fa: "ایتا", en: "Eitaa" }, url: "https://eitaa.com/Asfyae" },
+  { id: "aparat", title: { fa: "آپارات", en: "Aparat" }, url: "https://www.aparat.com/Asfyae" },
+  { id: "rubika", title: { fa: "روبیکا", en: "Rubika" }, url: "https://rubika.ir/Asfyae" },
+  { id: "bale", title: { fa: "بله", en: "Bale" }, url: "https://ble.ir/Asfyae" }
+];
+const SOCIAL_HOSTS = { eitaa: ["eitaa.com","www.eitaa.com"], aparat: ["aparat.com","www.aparat.com"], rubika: ["rubika.ir","www.rubika.ir"], bale: ["ble.ir","www.ble.ir","bale.ai","www.bale.ai"] };
+function cleanSocialLinks(value) {
+  if (!Array.isArray(value) || value.length > 4) return null;
+  const seen = new Set(), result = [];
+  for (const item of value) {
+    if (!item || !Object.hasOwn(SOCIAL_HOSTS, item.id) || seen.has(item.id)) return null;
+    let parsed;
+    try { parsed = new URL(String(item.url || "")); } catch { return null; }
+    if (parsed.protocol !== "https:" || !SOCIAL_HOSTS[item.id].includes(parsed.hostname) || parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+    if (!/^\/[A-Za-z0-9._-]{1,80}\/?$/.test(parsed.pathname)) return null;
+    const fallback = SOCIAL_DEFAULTS.find(x => x.id === item.id);
+    result.push({ id: item.id, title: fallback.title, url: parsed.origin + parsed.pathname.replace(/\/$/, "") });
+    seen.add(item.id);
+  }
+  return result;
+}
+
 const SESSION_IDLE_SECONDS = 30 * 60;
 
 function json(data, status, headers) {
@@ -670,6 +693,12 @@ async function handle(request, env) {
     const markdown = await env.SECURITY_KV.get("assistant:knowledge");
     return json({ active: !!markdown, markdown: markdown || "", updatedAt: await env.SECURITY_KV.get("assistant:knowledge:updated") }, 200, headers);
   }
+  if (path === "/api/site/social" && request.method === "GET") {
+    let links = SOCIAL_DEFAULTS;
+    const raw = await env.SECURITY_KV.get("site:social");
+    if (raw) { try { links = cleanSocialLinks(JSON.parse(raw)) || SOCIAL_DEFAULTS; } catch {} }
+    return json({ links, updatedAt: await env.SECURITY_KV.get("site:social:updated") }, 200, headers);
+  }
   if (path === "/api/site/theme" && request.method === "GET") {
     const rawTheme = await env.SECURITY_KV.get("site:theme");
     let theme = THEME_DEFAULTS;
@@ -818,6 +847,19 @@ async function handle(request, env) {
       await env.SECURITY_KV.put("assistant:knowledge:updated", new Date().toISOString());
       await recordSecurityEvent(env, "assistant_knowledge_updated", ip, { characters: markdown.length });
       return json({ ok: true, characters: markdown.length }, 200, headers);
+    }
+    if (path === "/api/site/social" && request.method === "PUT") {
+      if (!permitted("site:theme")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 4096);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      let data; try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+      const links = cleanSocialLinks(data && data.links);
+      if (!links) return json({ error: "invalid_social_links" }, 400, headers);
+      await env.SECURITY_KV.put("site:social", JSON.stringify(links));
+      const updatedAt = new Date().toISOString();
+      await env.SECURITY_KV.put("site:social:updated", updatedAt);
+      await recordSecurityEvent(env, "site_social_links_updated", ip, { count: links.length });
+      return json({ ok: true, links, updatedAt }, 200, headers);
     }
     if (path === "/api/site/theme" && request.method === "PUT") {
       if (!permitted("site:theme")) return json({ error: "forbidden" }, 403, headers);
