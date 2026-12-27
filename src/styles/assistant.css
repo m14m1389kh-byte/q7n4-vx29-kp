@@ -45,9 +45,10 @@
 .as-form { display: flex; gap: .5rem; padding: .7rem; border-top: 1px solid var(--border); animation: none; }
 .as-form input { flex: 1; min-width: 0; height: 2.75rem; padding-inline: .9rem; border: 1px solid var(--border); border-radius: 10rem; background: var(--subtle); font-size: 1rem; transition: box-shadow .14s, border-color .14s; }
 .as-form input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent); outline: 0; }
-:root body .as-send { flex-shrink: 0; width: 2.75rem; height: 2.75rem; padding: 0; overflow: hidden; }
-.as-send svg { width: 1.2rem; height: 1.2rem; }
-[dir='rtl'] .as-send svg { transform: scaleX(-1); }
+:root body .as-send { flex-shrink: 0; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; overflow: hidden; }
+:root body .as-send svg { width: 1.15rem; height: 1.15rem; display: block; }
+[dir='rtl'] .as-send svg { transform: scaleX(-1) translate(1px, 1px); }
+[dir='ltr'] .as-send svg { translate: 1px 1px; }
 .as-send.is-sending svg { animation: as-simple-pop .14s ease-out; }
 
 /* هنگام گفت‌وگو چهره با وضعیت ربات هماهنگ است و نرم عوض می‌شود */
