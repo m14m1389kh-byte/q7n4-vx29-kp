@@ -26,13 +26,13 @@ const current = (id: string) => (page === id ? 'page' : undefined);
     <div class="wrap hdr-row">
       <div class="hdr-brand">
         <button type="button" class="icon-btn" data-open="drawer" aria-label={t.menu} aria-haspopup="dialog"><Icon name="menu" /></button>
-        <button type="button" class="icon-btn account-trigger" data-account-open aria-label={lang === "fa" ? "حساب کاربری" : "Account"} title={lang === "fa" ? "حساب کاربری" : "Account"}><Icon name="user" /></button>
         <Logo lang={lang} />
       </div>
       <div class="hdr-actions">
         <button type="button" class="icon-btn" data-theme-toggle aria-label={t.theme} title={t.theme}>
           <Icon name="moon" class="only-light" /><Icon name="sun" class="only-dark" />
         </button>
+        <button type="button" class="icon-btn account-trigger" data-account-open aria-label={lang === "fa" ? "حساب کاربری" : "Account"} title={lang === "fa" ? "حساب کاربری" : "Account"}><Icon name="user" /></button>
         <a class="icon-btn fav" href={url(lang, 'favorites/')} aria-label={t.favorites} title={t.favorites}>
           <Icon name="heart" /><span class="badge" data-fav-count hidden></span>
         </a>
@@ -78,6 +78,9 @@ const current = (id: string) => (page === id ? 'page' : undefined);
     </div>
     <div class="drawer-foot">
       <a class="btn" href={url(lang, 'order/')}>{t.order}</a>
+      <button type="button" class="btn btn-ghost" data-theme-toggle aria-label={t.theme} title={t.theme}>
+        <Icon name="moon" class="only-light" /><Icon name="sun" class="only-dark" />{t.theme}
+      </button>
       <a class="btn btn-ghost" data-lang-switch href={otherUrl} hreflang={other} lang={other}><Icon name="globe" />{t.switchLang}</a>
     </div>
   </div>
