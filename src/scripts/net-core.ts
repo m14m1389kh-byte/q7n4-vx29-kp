@@ -15,7 +15,7 @@ type Context = CanvasRenderingContext2D;
 
 export type NetMessage =
   | { type: 'size'; width: number; height: number; dpr: number }
-  | { type: 'theme'; color: string; dark: boolean }
+  | { type: 'theme'; color: string; dark: boolean; ribbonColors: string[]; ribbonOpacity: number; networkColor: string; networkOpacity: number }
   | { type: 'run'; still: boolean; paused: boolean }
   | { type: 'quality'; particleScale: number; maxFps: number; ribbonCount: number };
 
@@ -33,6 +33,10 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
   let ribbonBases: { x: number; y: number; twist: number }[][] = RIBBONS.map(() => []);
   let cols = 0, rows = 0, width = 0, height = 0, frame = 0, last = 0;
   let color = '';
+  let ribbonColors = ['#172554', '#1e40af', '#0891b2', '#3730a3'];
+  let ribbonOpacity = 14;
+  let networkColor = '#2563eb';
+  let networkOpacity = 13;
   let particleScale = 1;
   let ribbonCount = RIBBONS.length;
   let frameMs = FRAME_MS;
@@ -76,8 +80,6 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
     draw(last);
   }
 
-  const LIGHT_STOPS = ['#172554', '#1e40af', '#0891b2', '#3730a3', '#1e3a8a'];
-  const DARK_STOPS = ['#1d4ed8', '#3b82f6', '#22d3ee', '#6366f1', '#1e40af'];
 
   function traceRibbon(base: { x: number; y: number; twist: number }[], strand: number, thick: number, reverse = false) {
     if (reverse) {
@@ -96,7 +98,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
   function ribbons(t: number) {
     h.clearRect(0, 0, width, height);
     h.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-    const stops = dark ? DARK_STOPS : LIGHT_STOPS;
+    const stops = [ribbonColors[0], ribbonColors[1], ribbonColors[2], ribbonColors[3], ribbonColors[1]];
 
     for (let n = 0; n < ribbonCount; n++) {
       const r = RIBBONS[n];
@@ -119,7 +121,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
       }
 
       h.fillStyle = h.strokeStyle = fill;
-      h.globalAlpha = dark ? 0.112 : 0.14;
+      h.globalAlpha = (dark ? 0.8 : 1) * ribbonOpacity / 100;
       h.beginPath();
       traceRibbon(base, -1, r.thick);
       traceRibbon(base, 1, r.thick, true);
@@ -127,7 +129,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
 
       h.lineWidth = 10;
       for (let s = -2; s <= 2; s++) {
-        h.globalAlpha = (dark ? 0.294 : 0.35) - Math.abs(s) * 0.063;
+        h.globalAlpha = ((dark ? 0.8 : 1) * ribbonOpacity / 100 * 2.5) - Math.abs(s) * ribbonOpacity / 100 * 0.45;
         h.beginPath();
         traceRibbon(base, s / 2, r.thick);
         h.stroke();
@@ -157,15 +159,15 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
     }
 
     g.clearRect(0, 0, width, height);
-    g.strokeStyle = g.fillStyle = color;
+    g.strokeStyle = g.fillStyle = networkColor;
     g.lineWidth = 1.4;
 
-    g.globalAlpha = 0.063;
+    g.globalAlpha = networkOpacity / 100 * 0.5;
     g.beginPath();
     for (let i = 0; i < points.length; i++) link(g, i);
     g.stroke();
 
-    g.globalAlpha = 0.126;
+    g.globalAlpha = networkOpacity / 100;
     g.beginPath();
     for (const p of points) {
       g.moveTo(p.px + 1.5, p.py);
@@ -195,6 +197,10 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
     else if (message.type === 'theme') {
       color = message.color;
       dark = message.dark;
+      if (Array.isArray(message.ribbonColors) && message.ribbonColors.length >= 4) ribbonColors = message.ribbonColors.slice(0, 4);
+      ribbonOpacity = Math.max(0, Math.min(100, message.ribbonOpacity));
+      networkColor = message.networkColor || color;
+      networkOpacity = Math.max(0, Math.min(100, message.networkOpacity));
       if (width) draw(last);
     } else if (message.type === 'quality') {
       particleScale = Math.max(0.35, Math.min(1, message.particleScale));
