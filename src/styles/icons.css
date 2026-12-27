@@ -129,5 +129,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send, .as-cat-head, .as-x) :is(svg, path, circle, rect, line),
-  :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send) svg, .pf-play { animation: none !important; transition: none !important; }
+  :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send) svg, .pf-play, .as-plane { animation: none !important; transition: none !important; }
 }
