@@ -856,7 +856,7 @@ async function handle(request, env) {
       let data;
       try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
       let links = cleanSocialLinks(data && data.links);
-      const uploads = data && data.iconUploads === undefined ? [] : data.iconUploads;
+      const uploads = data && data.iconUploads !== undefined ? data.iconUploads : [];
       if (!links || !Array.isArray(uploads) || uploads.length > 12) return json({ error: "invalid_social_links" }, 400, headers);
       if (uploads.length && !permitted("media:upload")) return json({ error: "forbidden" }, 403, headers);
       const uploaded = new Map();
@@ -871,11 +871,12 @@ async function handle(request, env) {
         const bytes = Uint8Array.from(raw, char => char.charCodeAt(0));
         totalBytes += bytes.byteLength;
         if (totalBytes > 8 * 1024 * 1024) return json({ error: "social_icons_too_large" }, 413, headers);
+        const id = String(upload.id || "").trim().toLowerCase();
         let meta;
-        try { meta = validateSocialIcon({ id: upload.id, mime: upload.mime, bytes }); }
+        try { meta = validateSocialIcon({ id, mime: upload.mime, bytes }); }
         catch (error) { return json({ error: error.message || "invalid_social_icon" }, 400, headers); }
-        if (uploaded.has(upload.id)) return json({ error: "duplicate_social_icon" }, 400, headers);
-        uploaded.set(upload.id, { ...meta, bytes });
+        if (uploaded.has(id)) return json({ error: "duplicate_social_icon" }, 400, headers);
+        uploaded.set(id, { ...meta, bytes });
       }
       if ([...uploaded.keys()].some(id => !links.some(link => link.id === id))) return json({ error: "social_icon_network_missing" }, 400, headers);
       links = links.map(link => uploaded.has(link.id) ? { ...link, icon: uploaded.get(link.id).path } : link);
