@@ -236,7 +236,8 @@ body {
 /* ظاهر شدن نرم هنگام پیمایش (در مرورگرهایی که پشتیبانی می‌کنند) */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root body :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    :root body :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: rise linear both; animation-range: entry 0% entry 60%; }
+    :root body .ab-card, :root body .ab-nums li, :root body .contact-card, :root body .cta-band { animation-timeline: view(); }
   }
   @keyframes rise { from { opacity: 0; translate: 0 1.75rem; } }
 }
@@ -654,3 +655,63 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 /* دکمه‌ی دستیار روی «بالای صفحه» نیفتد */
 :root body .ftr-bottom { padding-inline-end: calc(var(--as-size) + 2.25rem); }
 @media print { .as { display: none; } }
+
+/* ---------- یکدست‌سازی کل سایت با صفحه‌ی اصلی: شیشه‌ی مایع مات بهینه و حرکت اختصاصی نرم ---------- */
+/* باکس‌های بزرگ همان فراست و برق شیشه‌ی کارت‌های صفحه‌ی اصلی را دارند، ولی بلور پس‌زمینه ندارند
+   تا هنگام اسکرول و حرکت پس‌زمینه‌ی ثابت دوباره رسم نشوند؛ بلور فقط برای عناصر شناور می‌ماند. */
+:root body :is(.pf-card.pf-card, .soc-card.soc-card, .sp-grid li.soc-card, .ab-card.ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card.contact-card, .ab-cta.ab-cta, .cta-band.cta-band) {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* پنجره‌ها و کشوی کناری: همان شیشه‌ی مات، با ماتی بیشتر برای خوانایی متن روی محتوا */
+:root body :is(.search-modal, .pf-viewer, .lab-modal) {
+  background-color: color-mix(in srgb, var(--surface) 76%, transparent); background-image: var(--gloss);
+  border: 1px solid color-mix(in srgb, var(--primary) 14%, rgb(255 255 255 / .35));
+  box-shadow: var(--box-shadow), var(--rim);
+}
+:root body .drawer {
+  background-color: color-mix(in srgb, var(--surface) 80%, transparent); background-image: var(--gloss);
+  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
+}
+/* دکمه‌ها و برچسب‌های کوچکِ باقی‌مانده هم با همان منطق شیشه‌ی مایع صفحه‌ی اصلی */
+:root body .search-cats span { background-color: var(--frost); background-image: var(--gloss); box-shadow: var(--rim); }
+:root body .cta-band a { background-image: var(--liquid), linear-gradient(rgb(255 255 255 / .94), rgb(255 255 255 / .94)); box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .75), 0 10px 24px -12px rgb(2 6 23 / .35); }
+:root body .sp-icon { background: var(--liquid), var(--liquid-blue); box-shadow: 0 10px 24px -10px var(--glow), var(--liquid-rim); transition: transform .5s var(--springy), box-shadow .45s; }
+:root body .soc-card:hover .sp-icon { transform: translateY(-3px) scale(1.04); }
+/* درخشش بارگذاری کاور فقط وقتی دیده می‌شود که تصویر هنوز نیامده؛ زیر عکسِ آماده بی‌حرکت می‌ماند */
+.pf-media:has(img) { animation: none; }
+
+/* منطق چینشِ سربرگ و فاصله‌ی بخش‌ها، هم‌ردیف نمونه‌کارهای صفحه‌ی اصلی */
+:root body .ab-sec, :root body .sp { padding-block: clamp(3.5rem, 8vw, 6rem); }
+:root body .ab-sec h2 { font-size: clamp(1.75rem, 3.5vw, 2.4rem); }
+:root body .sp-grid li { border-radius: 1.4rem; }
+:root body .sp-head { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); text-align: start; }
+:root body .sp-label { display: flex; align-items: center; gap: .6rem; width: fit-content; margin: 0; color: var(--muted); font-size: .65rem; font-weight: 700; letter-spacing: .25em; }
+:root body .sp-label::before { content: ''; width: 1.1rem; height: 1px; background: var(--primary); }
+:root body .contact-page h1 { font-size: clamp(1.75rem, 3.5vw, 2.4rem); font-weight: 900; }
+
+/* حرکت اختصاصی و نرم برای چیزهایی که تا حالا حرکت هماهنگ نداشتند */
+.chev { transition: transform .5s var(--springy); }
+:root body .search-cats span { transition: transform .45s var(--springy), box-shadow .45s, border-color .3s, color .3s, background-color .3s; }
+:root body :is(.drawer-link, .drawer-sub a, .drawer-sub summary) { transition: background-color .35s, color .35s, transform .45s var(--springy); }
+:root body .ab-line li > * { transition: opacity .6s ease-out; }
+.drawer[open] { animation: drawer-in .45s cubic-bezier(.22, 1, .36, 1); }
+@keyframes drawer-in { from { opacity: .35; transform: translateX(var(--from, 100%)); } }
+:root body :is(.search-modal, .pf-viewer)[open] { animation: modal-in .45s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(1.25rem) scale(.985); } }
+.pf-frame :is(img, video) { animation: media-in .55s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes media-in { from { opacity: 0; transform: scale(.985); } }
+/* فوکوس صفحه‌کلید هم همان بالا آمدنِ هاور را دارد تا حرکت‌ها فقط به موس محدود نباشند */
+:root body .pf-card:focus-within { transform: translateY(-6px); box-shadow: var(--box-shadow-hover), var(--rim); }
+:root body .pf-open:focus-visible .pf-media { transform: translateY(-6px); box-shadow: var(--box-shadow-hover), var(--rim); }
+:root body .pf-open:focus-visible img { transform: scale(1.06); }
+/* ظهور نرمِ هنگام اسکرول، برای باکس‌های همه‌ی صفحه‌ها با همان حس کارت‌های صفحه‌ی اصلی */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root body :is(.pf-card, .sp-grid li, .team-text, .ab-clients li, .ab-ways div, .ftr-grid > *) {
+      animation: rise linear both; animation-range: entry 0% entry 60%;
+    }
+    :root body .pf-card, :root body .sp-grid li, :root body .team-text, :root body .ab-clients li, :root body .ab-ways div, :root body .ftr-grid > * {
+      animation-timeline: view();
+    }
+  }
+}
