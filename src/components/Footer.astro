@@ -15,12 +15,12 @@ const fa = lang === 'fa';
 // صفحه‌های «درباره ما» و «ارتباط با ما» دعوت به همکاری خودشان را دارند
 const showCta = page !== 'about' && page !== 'contact' && page !== 'order';
 const socialIcon = (item: (typeof social)[number]) => {
-  if (!item.icon) return null;
+  if (!item.icon) return '';
   if (item.icon.startsWith('media/social-icons/')) {
-    return <span class={`social-icon-motion ic-${item.id}`}><img class="ftr-soc-image" src={asset(item.icon)} alt="" loading="lazy" /></span>;
+    return `<img class="ftr-soc-image" src="${asset(item.icon)}" alt="" loading="lazy" />`;
   }
   const logo = socialLogos[item.icon] || socialLogos[item.id];
-  return logo ? <span class={`social-icon-motion ic-${item.id}`}><span class="ftr-soc-logo" set:html={logo} /></span> : null;
+  return logo ? `<span class="ftr-soc-logo">${logo}</span>` : '';
 };
 ---
 {showCta && (
@@ -49,7 +49,7 @@ const socialIcon = (item: (typeof social)[number]) => {
     <div>
       <h2>{fa ? 'شبکه‌های اجتماعی' : 'Social media'}</h2>
       <ul class="ftr-social">
-        {social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{socialIcon(s)}{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{socialIcon(s)}{s.title[lang]}</button>}</li>)}
+        {social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.icon && <span class={`social-icon-motion ic-${s.id}`} set:html={socialIcon(s)} />}{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.icon && <span class={`social-icon-motion ic-${s.id}`} set:html={socialIcon(s)} />}{s.title[lang]}</button>}</li>)}
       </ul>
     </div>
     <div>
