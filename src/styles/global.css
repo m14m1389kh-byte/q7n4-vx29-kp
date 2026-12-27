@@ -12,7 +12,7 @@
   --edge: color-mix(in srgb, var(--asfiyae-light-edge, var(--primary)) var(--asfiyae-light-edgeOpacity, 14%), transparent);
   --bg-glow-1: color-mix(in srgb, var(--asfiyae-light-bgGlow1, var(--primary)) var(--asfiyae-light-bgGlow1Opacity, 13%), transparent);
   --bg-glow-2: color-mix(in srgb, var(--asfiyae-light-bgGlow2, #0ea5e9) var(--asfiyae-light-bgGlow2Opacity, 9%), transparent);
-  --button-text: var(--asfiyae-light-buttonText, #fff);
+  --button-text: var(--asfiyae-light-buttonText, #fff); --cta-sheen: var(--asfiyae-light-ctaSheen, #fff); --cta-sheen-opacity: var(--asfiyae-light-ctaSheenOpacity, 28%); --cta-button-bg: var(--asfiyae-light-ctaButtonBg, #fff); --cta-button-text: var(--asfiyae-light-ctaButtonText, var(--primary-hover));
   --button-radius: var(--asfiyae-light-buttonRadius, 160px); --card-radius: var(--asfiyae-light-cardRadius, 22px);
   --header-blur: var(--asfiyae-light-headerBlur, 42px); --button-lift: var(--asfiyae-light-buttonLift, 2px);
   --card-lift: var(--asfiyae-light-cardLift, 6px); --button-hover-brightness: var(--asfiyae-light-buttonHoverBrightness, 110%);
@@ -29,7 +29,7 @@
   --edge: color-mix(in srgb, var(--asfiyae-dark-edge, #fff) var(--asfiyae-dark-edgeOpacity, 10%), transparent);
   --bg-glow-1: color-mix(in srgb, var(--asfiyae-dark-bgGlow1, var(--primary)) var(--asfiyae-dark-bgGlow1Opacity, 13%), transparent);
   --bg-glow-2: color-mix(in srgb, var(--asfiyae-dark-bgGlow2, #0ea5e9) var(--asfiyae-dark-bgGlow2Opacity, 9%), transparent);
-  --button-text: var(--asfiyae-dark-buttonText, #fff);
+  --button-text: var(--asfiyae-dark-buttonText, #fff); --cta-sheen: var(--asfiyae-dark-ctaSheen, #fff); --cta-sheen-opacity: var(--asfiyae-dark-ctaSheenOpacity, 28%); --cta-button-bg: var(--asfiyae-dark-ctaButtonBg, #fff); --cta-button-text: var(--asfiyae-dark-ctaButtonText, var(--primary-hover));
   --button-radius: var(--asfiyae-dark-buttonRadius, 160px); --card-radius: var(--asfiyae-dark-cardRadius, 22px);
   --header-blur: var(--asfiyae-dark-headerBlur, 42px); --button-lift: var(--asfiyae-dark-buttonLift, 2px);
   --card-lift: var(--asfiyae-dark-cardLift, 6px); --button-hover-brightness: var(--asfiyae-dark-buttonHoverBrightness, 110%);
