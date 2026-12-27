@@ -251,6 +251,20 @@ async function init() {
 
   const geometry = new PlaneGeometry(width, height, 20, 1);
   const bend = { value: 0 };
+  // نسبت طبیعی هر اثر: کارت دقیقاً با همان نسبت تصویر/پوستر پخش می‌شود (عمودی یا افقی)
+  const itemAspect: number[] = [];
+  const itemMeshes: Mesh[][] = items.map(() => []);
+  const applyNatural = (i: number, aspect: number) => {
+    let tw = step * 0.96, th = tw / aspect;
+    const mh = rowStep * 0.94;
+    if (th > mh) { th = mh; tw = th * aspect; }
+    for (const m of itemMeshes[i]) {
+      const k = m.userData.k as number;
+      m.scale.set((k * tw) / width, (k * th) / height, k);
+      const f = m.userData.frame as Mesh | undefined;
+      if (f) f.scale.copy(m.scale);
+    }
+  };
   const loader = new TextureLoader();
   const materials = items.map((item, i) => {
     const material = new ShaderMaterial({
@@ -266,14 +280,17 @@ async function init() {
       texture.generateMipmaps = false;
       const img = texture.image as { width: number; height: number };
       material.uniforms.uImage.value = img.width / img.height;
+      material.uniforms.uAspect.value = img.width / img.height; // بدون برش: نسبت کارت = نسبت اصلی اثر
       material.uniforms.uMap.value = texture;
+      itemAspect[i] = img.width / img.height;
+      applyNatural(i, itemAspect[i]);
     };
     if (item.image) loader.load(item.image, ready, undefined, () => ready(placeholder(item, i)));
     else ready(placeholder(item, i));
     return material;
   });
 
-  // کادر شیشه‌ای ظریف دور هر کارت: کمی بزرگ‌تر و پشت کارت، با رنگ هماهنگ تم سایت
+  // قاب شیشه‌ی مایع مات (۹۰٪) پشت هر کارت: کمی بزرگ‌تر از کارت، با رنگ روشن هماهنگ با تم سایت
   const frameFragment = /* glsl */ `
     uniform vec3 uColor;
     uniform float uAspect;
@@ -285,14 +302,15 @@ async function init() {
       vec2 q = abs((vUv - 0.5) * vec2(uAspect, 1.0)) - vec2(uAspect, 1.0) * 0.5 + 0.05;
       float corner = 1.0 - smoothstep(-0.004, 0.004, length(max(q, 0.0)) - 0.05);
       float rim = 1.0 - smoothstep(0.0, 0.05, dist);
-      float gloss = smoothstep(0.55, 0.0, abs(vUv.x + vUv.y - 1.15)) * 0.10;
-      float alpha = corner * smoothstep(0.4, 2.6, vDist) * (0.13 + rim * 0.34 + gloss);
+      float gloss = smoothstep(0.55, 0.0, abs(vUv.x + vUv.y - 1.15)) * 0.05;
+      float alpha = corner * smoothstep(0.4, 2.6, vDist) * 0.9; // شیشه‌ی مایع مات با کدورت ۹۰٪
       if (alpha < 0.01) discard;
-      gl_FragColor = vec4(uColor, alpha);
+      vec3 col = uColor * (0.9 + 0.12 * vUv.y) + rim * 0.1 + gloss; // گرادیان مات + روشنایی لبه
+      gl_FragColor = vec4(col, alpha);
       #include <colorspace_fragment>
     }
   `;
-  const frameGeometry = new PlaneGeometry(width * 1.055, height * 1.055, 20, 1);
+  const frameGeometry = new PlaneGeometry(width * 1.09, height * 1.09, 20, 1);
   const frameMaterial = new ShaderMaterial({
     vertexShader: vertex, fragmentShader: frameFragment, transparent: true, depthWrite: false, side: DoubleSide,
     uniforms: {
@@ -301,7 +319,7 @@ async function init() {
       uAspect: { value: width / height },
     },
   });
-  const frameTheme = () => frameMaterial.uniforms.uColor.value.set(root.dataset.theme === 'dark' ? '#a9c6f5' : '#6ea3f2');
+  const frameTheme = () => frameMaterial.uniforms.uColor.value.set(root.dataset.theme === 'dark' ? '#c7dbf5' : '#d6e6fb'); // شیشه‌ی مات روشنِ هماهنگ با تم
   frameTheme();
   new MutationObserver(frameTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
@@ -333,6 +351,8 @@ async function init() {
       frame.frustumCulled = false;
       frame.renderOrder = -1;
       mesh.userData.frame = frame;
+      itemMeshes[index].push(mesh);
+      if (itemAspect[index]) applyNatural(index, itemAspect[index]);
       drum.add(frame);
       meshes.push(mesh);
       drum.add(mesh);
