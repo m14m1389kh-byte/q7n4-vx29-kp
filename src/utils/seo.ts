@@ -53,8 +53,8 @@ export const pages: Record<string, { index: boolean; title?: Record<Lang, string
   social: {
     index: hasSocialLinks,
     description: {
-      fa: 'کانال‌ها و صفحه‌های گروه رسانه‌ای اصفیاء در ایتا، تلگرام، اینستاگرام، روبیکا و آپارات.',
-      en: 'ASFIYAE Media Group channels on Eitaa, Telegram, Instagram, Rubika and Aparat.',
+      fa: 'کانال‌های رسمی گروه رسانه‌ای اصفیاء در ایتا، آپارات، روبیکا و بله.',
+      en: 'ASFIYAE Media Group channels on Eitaa, Aparat, Rubika and Bale.',
     },
   },
   // صفحه‌های شخصی، خالی یا خطا ایندکس نمی‌شوند
