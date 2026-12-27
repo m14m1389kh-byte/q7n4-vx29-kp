@@ -37,7 +37,9 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
       (() => {
         const root = document.documentElement;
         const api = 'https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme';
-        const fields = ['primary', 'primaryHover', 'primarySoft', 'bg', 'surface', 'subtle', 'border', 'text', 'muted'];
+        const colorFields = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted","gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText"];
+        const percentFields = ['glowOpacity', 'bgGlow1Opacity', 'bgGlow2Opacity', 'glassStartOpacity', 'glassEndOpacity', 'edgeOpacity', 'buttonHoverBrightness'];
+        const pixelFields = ['buttonRadius', 'cardRadius', 'headerBlur', 'buttonLift', 'cardLift'];
         const updateBrandAssets = () => {
           const color = getComputedStyle(root).getPropertyValue('--primary').trim();
           if (/^#[0-9a-f]{6}$/i.test(color)) {
@@ -61,11 +63,19 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
           for (const mode of ['light', 'dark']) {
             const colors = payload.theme[mode];
             if (!colors) continue;
-            for (const field of fields) {
+            for (const field of colorFields) {
               const color = colors[field];
               if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
                 root.style.setProperty('--asfiyae-' + mode + '-' + field, color);
               }
+            }
+            for (const field of percentFields) {
+              const value = colors[field];
+              if (Number.isInteger(value) && value >= 0 && value <= 150) root.style.setProperty('--asfiyae-' + mode + '-' + field, value + '%');
+            }
+            for (const field of pixelFields) {
+              const value = colors[field];
+              if (Number.isInteger(value) && value >= 0 && value <= 200) root.style.setProperty('--asfiyae-' + mode + '-' + field, value + 'px');
             }
           }
           updateBrandAssets();
