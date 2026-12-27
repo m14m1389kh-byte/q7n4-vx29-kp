@@ -336,7 +336,7 @@ test("admin panel consumes every published site theme palette token", () => {
   for (const [token, cssName] of Object.entries(tokenMap)) {
     assert.ok(adminHtml.includes('"' + cssName + '":p.' + token), "admin theme should apply " + token);
   }
-  assert.match(adminHtml, /root\.style\.colorScheme=root\.dataset\.theme==="dark"\?"dark":"light"/);
+  assert.match(adminHtml, /root\.style\.colorScheme=mode/);
 });
 
 
