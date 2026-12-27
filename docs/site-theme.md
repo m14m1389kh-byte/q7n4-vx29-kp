@@ -39,6 +39,16 @@ The theme editor stores separate palettes for light and dark modes. Each light/d
 
 Color fields must be six-digit hexadecimal colors. Opacity fields are integers from 0–100; radius, blur, and lift values are bounded pixel integers; hover brightness is 100–150. Older nine-color palettes remain compatible and receive defaults for newly introduced fields. Invalid palettes are rejected by the Worker.
 
+## تم‌های سریع
+
+در ابتدای ویرایشگر تم پنل مدیریت، گالری ۵۰ تم آماده قرار دارد. هر گزینه یک رنگ شاخص یکتا دارد و با انتخاب آن، Worker-facing theme payload کامل برای هر دو حالت روشن و تاریک ساخته می‌شود؛ شامل رنگ‌های پایه، سطوح و حاشیه‌ها، گرادیان دکمه، هاله‌های پس‌زمینه، سطوح شیشه‌ای، CTA و تنظیمات هندسی.
+
+- هر تم سریع همهٔ فیلدهای فعلی `THEME_FIELDS` و `THEME_RANGE_FIELDS` را مقداردهی می‌کند.
+- انتخاب یک گزینه بلافاصله از همان API امن ذخیره تم استفاده می‌کند و نتیجه را دوباره از Worker می‌خواند و تأیید می‌کند.
+- جست‌وجوی نام یا کد HEX برای پیدا کردن سریع گزینه‌ها در دسترس است.
+- تم سریع فقط مقادیر تم را تغییر می‌دهد؛ ساختار سایت، محتوای آثار، حساب‌ها و تنظیمات ورود را دست‌کاری نمی‌کند.
+- انتخاب رنگ، تنظیمات دستی قبلی را جایگزین می‌کند؛ برای بازگشت می‌توان از بازگردانی مقادیر پیش‌فرض یا ویرایشگر جزئی استفاده کرد.
+
 ## API
 
 - `GET /api/site/theme`: public, read-only endpoint used by the site to load the current palette.
