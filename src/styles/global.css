@@ -191,18 +191,7 @@ main { padding-top: var(--header); }
 .contact-page > p { color: var(--muted); }
 .contact-card { padding: 1.5rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--subtle); }
 
-/* ---------- ظاهر کلی: گوشه‌های گرد، درخشش آبی، کارت‌های شیشه‌ای ---------- */
-:root {
-  --grad: linear-gradient(135deg, var(--primary-hover), var(--primary) 55%, var(--primary-hover));
-  --glow: color-mix(in srgb, var(--primary) 30%, transparent);
-  --glass: linear-gradient(160deg, rgb(255 255 255 / .9), rgb(255 255 255 / .55));
-  --edge: color-mix(in srgb, var(--primary) 14%, transparent);
-}
-:root[data-theme='dark'] {
-  --glow: rgb(59 130 246 / .4);
-  --glass: linear-gradient(160deg, rgb(255 255 255 / .085), rgb(255 255 255 / .025));
-  --edge: rgb(255 255 255 / .1);
-}
+/* ---------- ظاهر کلی: مقادیر از تم منتشرشده و قابل ویرایش در پنل مدیریت می‌آیند ---------- */
 body {
   background:
     radial-gradient(60rem 36rem at 0 0, var(--bg-glow-1), transparent 70%),
@@ -236,14 +225,14 @@ body {
 
 /* نوار دعوت به همکاری */
 .cta-wrap { padding-block: 1rem 3.5rem; }
-.cta-band { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.25rem 1.5rem; border: 1px solid rgb(255 255 255 / .35); border-radius: 1.75rem; color: #fff;
-  background: radial-gradient(18rem 9rem at 12% 0, rgb(255 255 255 / .28), transparent 70%), var(--grad);
+.cta-band { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.25rem 1.5rem; border: 1px solid color-mix(in srgb, var(--cta-sheen, #fff) 35%, transparent); border-radius: 1.75rem; color: var(--button-text);
+  background: radial-gradient(18rem 9rem at 12% 0, color-mix(in srgb, var(--cta-sheen, #fff) var(--cta-sheen-opacity, 28%), transparent), transparent 70%), var(--grad);
   box-shadow: 0 22px 40px -18px var(--glow), inset 0 1px 0 rgb(255 255 255 / .45); }
-.cta-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 1px solid rgb(255 255 255 / .55); border-radius: 1.1rem; background: rgb(255 255 255 / .18); }
+.cta-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 1px solid color-mix(in srgb, var(--cta-sheen, #fff) 55%, transparent); border-radius: 1.1rem; background: color-mix(in srgb, var(--cta-sheen, #fff) 18%, transparent); }
 .cta-icon .icon svg { width: 1.5rem; height: 1.5rem; }
 .cta-band p { display: grid; flex: 1; min-width: 12rem; margin: 0; }
 .cta-band strong { font-size: 1.15rem; font-weight: 900; }
-.cta-band a { padding: .65rem 1.6rem; border-radius: 10rem; background: #fff; color: var(--primary-hover); font-weight: 800; transition: transform .3s; }
+.cta-band a { padding: .65rem 1.6rem; border-radius: var(--button-radius); background: var(--cta-button-bg, #fff); color: var(--cta-button-text, var(--primary-hover)); font-weight: 800; transition: transform .3s; }
 .cta-band a:hover { transform: translateY(-2px) scale(1.03); }
 
 /* پاورقی */
