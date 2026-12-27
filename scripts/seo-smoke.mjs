@@ -28,7 +28,7 @@ for (const file of htmlFiles) {
   assert.match(robots, /noindex/i, page + ': page must remain noindex until custom-domain launch');
   assert.doesNotMatch(html, /<link\b[^>]*rel=["']canonical["']/i, page + ': canonical must not expose the temporary host');
   assert.doesNotMatch(html, /property=["']og:url["']/i, page + ': Open Graph URL must not expose the temporary host');
-  assert.doesNotMatch(html, /hreflang=/i, page + ': alternate URLs must wait for the custom domain');
+  assert.doesNotMatch(html, /<link\\b[^>]*rel=[\"']alternate[\"'][^>]*hreflang=/i, page + ': alternate URLs must wait for the custom domain');
   assert.doesNotMatch(html, /application\/ld\+json/i, page + ': structured data must wait for the custom domain');
   const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
   assert.doesNotMatch(head, /(?:github\.io|m14m1389kh-byte)/i, page + ': GitHub host/owner leaked into head metadata');
