@@ -128,8 +128,22 @@ export async function sendCustomerMessage(env, user, threadId, data) {
   ]);
   return customerThreadMessages(env,user.id,threadId);
 }
-export async function adminSupportThreads(env) {
-  const result = await env.ORDERS_DB.prepare("SELECT t.id,t.subject,t.status,t.created_at,t.updated_at,t.last_message_at,u.display_name,u.email FROM support_threads t JOIN customer_users u ON u.id=t.user_id ORDER BY t.updated_at DESC LIMIT 200").all();
+export async function listCustomerUsers(env, query = "", offset = 0, limit = 100) {
+  const term = cleanText(query, 100).toLowerCase().replace(/[%_]/g, "");
+  const safeOffset = Math.max(0, Math.min(1000000, Number(offset) || 0));
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
+  const pattern = "%" + term + "%";
+  const result = await env.ORDERS_DB.prepare(
+    "SELECT id,email,display_name,created_at FROM customer_users WHERE (? = '' OR LOWER(display_name) LIKE ? OR LOWER(email) LIKE ?) ORDER BY created_at DESC LIMIT ? OFFSET ?"
+  ).bind(term, pattern, pattern, safeLimit + 1, safeOffset).all();
+  const rows = result.results || [];
+  return { users: rows.slice(0, safeLimit), more: rows.length > safeLimit, offset: safeOffset, limit: safeLimit };
+}
+export async function adminSupportThreads(env, userId = "") {
+  const sql = "SELECT t.id,t.user_id,t.subject,t.status,t.created_at,t.updated_at,t.last_message_at,u.display_name,u.email FROM support_threads t JOIN customer_users u ON u.id=t.user_id " +
+    (userId ? "WHERE t.user_id=? " : "") + "ORDER BY t.updated_at DESC LIMIT 200";
+  const query = env.ORDERS_DB.prepare(sql);
+  const result = userId ? await query.bind(userId).all() : await query.all();
   return result.results || [];
 }
 export async function adminSupportMessages(env, threadId) {

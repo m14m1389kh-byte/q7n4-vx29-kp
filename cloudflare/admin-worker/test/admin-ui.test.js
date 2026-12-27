@@ -195,11 +195,34 @@ test("assistant is initialized with the page and never blocks on its knowledge f
   assert.match(styles, /@keyframes as-open \{ from \{ opacity: 0; transform: translateY\(8px\) scale\(\.985\)/);
 });
 
-test("global controls use short press feedback without elastic scaling or hover lift", () => {
+test("site controls use hover-only feedback and never compress on press", () => {
   const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
-  assert.match(styles, /transform: scale\(\.985\)/);
+  assert.match(styles, /:active \{ transform: none !important; \}/);
+  assert.match(styles, /:hover[\s\S]*?transform: scale\(1\.025\)/);
+  assert.doesNotMatch(styles, /:active\s*\{\s*transform:\s*scale/);
   assert.doesNotMatch(styles, /scale: 1\.0105 \.985|scale: 1\.003 \.9925|translate 3\.3s var\(--springy\)/);
   assert.match(styles, /\.pf-open:hover img \{ transform: none !important; box-shadow: none !important; \}/);
+});
+
+test("customer account is full-screen and no longer embeds the AI assistant", () => {
+  const panel = readFileSync(new URL("src/components/AccountPanel.astro", root), "utf8");
+  const script = readFileSync(new URL("src/scripts/customer-account.ts", root), "utf8");
+  assert.match(panel, /width:100vw;max-width:100vw;height:100dvh/);
+  assert.doesNotMatch(panel, /data-view="assistant"|data-assistant-slot/);
+  assert.doesNotMatch(script, /data-account-view="assistant"|data-assistant-back/);
+  assert.match(script, /node\('article','account-message'/);
+});
+
+test("admin customer directory is searchable and renders per-user support conversations", () => {
+  assert.match(adminHtml, /data-view="users"/);
+  assert.match(adminHtml, /id="customerSearch"/);
+  assert.match(adminHtml, /async function loadCustomerUsers/);
+  assert.match(adminHtml, /\/api\/customers\?q=/);
+  assert.match(adminHtml, /\/api\/support\/threads\?userId=/);
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const customers = readFileSync(new URL("../src/customers.js", import.meta.url), "utf8");
+  assert.match(worker, /path === "\/api\/customers" && request\.method === "GET"/);
+  assert.match(customers, /export async function listCustomerUsers/);
 });
 
 test("admin startup tolerates browser storage being unavailable", () => {

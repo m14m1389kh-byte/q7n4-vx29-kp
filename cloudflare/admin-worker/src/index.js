@@ -5,7 +5,7 @@ import { applyProjectChanges, cleanProjects, getProjectChanges } from "./project
 import { makePortfolioCommitFiles, validatePortfolioImage } from "./portfolio-transaction.js";
 import { createPortfolioCommit } from "./github-git.js";
 import { createOrder, listOrders, updateOrder, deleteOrder } from "./orders.js";
-import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, updateCustomerThreadStatus, customerUpdateProfile, adminSupportThreads, adminSupportMessages, adminReplySupport } from "./customers.js";
+import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, updateCustomerThreadStatus, customerUpdateProfile, adminSupportThreads, adminSupportMessages, adminReplySupport, listCustomerUsers } from "./customers.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -710,9 +710,17 @@ async function handle(request, env) {
   }
   try {
 
+    if (path === "/api/customers" && request.method === "GET") {
+      if (!permitted("orders:read")) return json({ error: "forbidden" }, 403, headers);
+      const query = url.searchParams.get("q") || "";
+      const offset = Number(url.searchParams.get("offset") || 0);
+      return json(await listCustomerUsers(env, query, offset, 100), 200, headers);
+    }
     if (path === "/api/support/threads" && request.method === "GET") {
       if (!permitted("orders:read")) return json({ error: "forbidden" }, 403, headers);
-      return json({ threads: await adminSupportThreads(env) }, 200, headers);
+      const userId = url.searchParams.get("userId") || "";
+      if (userId && !/^[a-f0-9-]{36}$/i.test(userId)) return json({ error: "invalid_customer_id" }, 400, headers);
+      return json({ threads: await adminSupportThreads(env, userId) }, 200, headers);
     }
     const supportMatch = path.match(new RegExp("^/api/support/threads/([a-f0-9-]{36})(?:/reply)?$", "i"));
     if (supportMatch && path.endsWith("/reply") && request.method === "POST") {

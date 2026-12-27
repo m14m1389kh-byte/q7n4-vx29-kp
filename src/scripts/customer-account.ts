@@ -145,20 +145,6 @@ if (panel) {
     finally{submit.disabled=false;}
   });
   panel.querySelectorAll<HTMLButtonElement>('[data-account-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.accountView!)));
-  $('[data-account-view="assistant"]').addEventListener('click',()=>{
-    setView('assistant');
-    const host=document.querySelector<HTMLElement>('[data-assistant]');
-    const slot=$('[data-assistant-slot]');
-    if(host&&host.parentElement!==slot)slot.append(host);
-    const launch=host?.querySelector<HTMLButtonElement>('.as-launch');
-    if(host&&launch&&!host.classList.contains('is-open'))launch.click();
-  });
-  $('[data-assistant-back]').addEventListener('click',()=>{
-    const host=document.querySelector<HTMLElement>('[data-assistant]');
-    const launch=host?.querySelector<HTMLButtonElement>('.as-launch');
-    if(host?.classList.contains('is-open'))launch?.click();
-    setView('overview');
-  });
   $('[data-account-logout]').addEventListener('click',async()=>{try{await request('/api/customer/logout',{method:'POST'});}catch{}sessionToken='';try{sessionStorage.removeItem('asfiyae-customer-session');}catch{}user=null;setLoggedIn(false);setMode('login');});
   $('[data-ticket-new]').addEventListener('click',()=>{$('[data-chat]').hidden=true;$('[data-threads-list]').hidden=true;$('[data-new-thread]').hidden=false;});
   $('[data-ticket-cancel]').addEventListener('click',()=>{$('[data-new-thread]').hidden=true;$('[data-threads-list]').hidden=false;});

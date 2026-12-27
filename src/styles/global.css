@@ -568,16 +568,18 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
   -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
 }
 :root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav):hover { color: var(--primary); }
-/* تعامل ساده: بدون کشش، فشردگی فنری یا بالا پریدن؛ فقط بازخورد کوتاه کلیک */
+/* دکمه‌ها فقط در hover واکنش بصری دارند؛ کلیک باعث فشرده‌شدن یا کشیده‌شدن نمی‌شود. */
 :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)) {
-  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .12s ease, opacity .16s ease;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, filter .18s ease, opacity .18s ease;
 }
-:is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)):active {
-  transform: scale(.985);
+:is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)):active { transform: none !important; }
+@media (hover:hover) and (pointer:fine) {
+  :root body :is(.btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr nav a, .ftr-grid > div > a, .ftr .ftr-social li > :is(a, button)):hover {
+    transform: scale(1.025);
+    filter: saturate(1.12) brightness(1.025);
+  }
 }
-:root body :is(.btn:not(.as-launch), .to-top, .ftr nav a, .ftr-grid > div > a, .ftr .ftr-social li > :is(a, button)):hover { transform: none; }
-:root body .pf-fav:hover { transform: none; }
-/* کارت‌ها در حالت hover جابه‌جا یا بزرگ نمی‌شوند و سایه‌شان روی کنترل‌های مجاور نمی‌افتد. */
+/* کارت‌های محتوایی مستقل از بازخورد hover دکمه‌ها باقی می‌مانند. */
 :root body :is(.soc-card, .ab-card, .ab-nums li, .pf-open):hover {
   transform: none !important;
   box-shadow: none !important;
@@ -990,3 +992,14 @@ dialog::backdrop {
   backdrop-filter: none;
 }
 
+
+/* Unified button feedback: hover only, never compress on press. */
+@media (hover:hover) and (pointer:fine) {
+  :root body button:not(.as-launch):not(:disabled):hover,
+  :root body a.btn:hover {
+    transform: scale(1.025);
+    filter: saturate(1.1) brightness(1.025);
+  }
+}
+:root body button:not(.as-launch):active,
+:root body a.btn:active { transform: none !important; }
