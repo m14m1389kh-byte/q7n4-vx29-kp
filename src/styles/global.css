@@ -6,6 +6,16 @@
   --primary: var(--asfiyae-light-primary, #2563eb); --primary-hover: var(--asfiyae-light-primaryHover, #1d4ed8); --primary-soft: var(--asfiyae-light-primarySoft, #eff6ff);
   --bg: var(--asfiyae-light-bg, #fff); --surface: var(--asfiyae-light-surface, #fff); --subtle: var(--asfiyae-light-subtle, #f8fafc); --border: var(--asfiyae-light-border, #e5e7eb);
   --text: var(--asfiyae-light-text, #0f172a); --muted: var(--asfiyae-light-muted, #5b6678); --shadow: 0 18px 45px -12px rgb(15 23 42 / .2);
+  --grad: linear-gradient(135deg, var(--asfiyae-light-gradientStart, var(--primary-hover)), var(--asfiyae-light-gradientMid, var(--primary)) 55%, var(--asfiyae-light-gradientEnd, var(--primary-hover)));
+  --glow: color-mix(in srgb, var(--asfiyae-light-glow, var(--primary)) var(--asfiyae-light-glowOpacity, 30%), transparent);
+  --glass: linear-gradient(160deg, color-mix(in srgb, var(--asfiyae-light-glassStart, #fff) var(--asfiyae-light-glassStartOpacity, 90%), transparent), color-mix(in srgb, var(--asfiyae-light-glassEnd, #fff) var(--asfiyae-light-glassEndOpacity, 55%), transparent));
+  --edge: color-mix(in srgb, var(--asfiyae-light-edge, var(--primary)) var(--asfiyae-light-edgeOpacity, 14%), transparent);
+  --bg-glow-1: color-mix(in srgb, var(--asfiyae-light-bgGlow1, var(--primary)) var(--asfiyae-light-bgGlow1Opacity, 13%), transparent);
+  --bg-glow-2: color-mix(in srgb, var(--asfiyae-light-bgGlow2, #0ea5e9) var(--asfiyae-light-bgGlow2Opacity, 9%), transparent);
+  --button-text: var(--asfiyae-light-buttonText, #fff);
+  --button-radius: var(--asfiyae-light-buttonRadius, 160px); --card-radius: var(--asfiyae-light-cardRadius, 22px);
+  --header-blur: var(--asfiyae-light-headerBlur, 42px); --button-lift: var(--asfiyae-light-buttonLift, 2px);
+  --card-lift: var(--asfiyae-light-cardLift, 6px); --button-hover-brightness: var(--asfiyae-light-buttonHoverBrightness, 110%);
   --top: 3.5rem; --header: var(--top);
   color-scheme: light;
 }
@@ -13,6 +23,16 @@
   --primary: var(--asfiyae-dark-primary, #3b82f6); --primary-hover: var(--asfiyae-dark-primaryHover, #60a5fa); --primary-soft: var(--asfiyae-dark-primarySoft, #0d1b36);
   --bg: var(--asfiyae-dark-bg, #05070d); --surface: var(--asfiyae-dark-surface, #090d17); --subtle: var(--asfiyae-dark-subtle, #0e1422); --border: var(--asfiyae-dark-border, #1d2638);
   --text: var(--asfiyae-dark-text, #f1f5f9); --muted: var(--asfiyae-dark-muted, #9aa6ba); --shadow: 0 18px 45px -12px rgb(0 0 0 / .8);
+  --grad: linear-gradient(135deg, var(--asfiyae-dark-gradientStart, var(--primary-hover)), var(--asfiyae-dark-gradientMid, var(--primary)) 55%, var(--asfiyae-dark-gradientEnd, var(--primary-hover)));
+  --glow: color-mix(in srgb, var(--asfiyae-dark-glow, var(--primary)) var(--asfiyae-dark-glowOpacity, 40%), transparent);
+  --glass: linear-gradient(160deg, color-mix(in srgb, var(--asfiyae-dark-glassStart, #fff) var(--asfiyae-dark-glassStartOpacity, 8%), transparent), color-mix(in srgb, var(--asfiyae-dark-glassEnd, #fff) var(--asfiyae-dark-glassEndOpacity, 2%), transparent));
+  --edge: color-mix(in srgb, var(--asfiyae-dark-edge, #fff) var(--asfiyae-dark-edgeOpacity, 10%), transparent);
+  --bg-glow-1: color-mix(in srgb, var(--asfiyae-dark-bgGlow1, var(--primary)) var(--asfiyae-dark-bgGlow1Opacity, 13%), transparent);
+  --bg-glow-2: color-mix(in srgb, var(--asfiyae-dark-bgGlow2, #0ea5e9) var(--asfiyae-dark-bgGlow2Opacity, 9%), transparent);
+  --button-text: var(--asfiyae-dark-buttonText, #fff);
+  --button-radius: var(--asfiyae-dark-buttonRadius, 160px); --card-radius: var(--asfiyae-dark-cardRadius, 22px);
+  --header-blur: var(--asfiyae-dark-headerBlur, 42px); --button-lift: var(--asfiyae-dark-buttonLift, 2px);
+  --card-lift: var(--asfiyae-dark-cardLift, 6px); --button-hover-brightness: var(--asfiyae-dark-buttonHoverBrightness, 110%);
   color-scheme: dark;
 }
 
@@ -185,32 +205,32 @@ main { padding-top: var(--header); }
 }
 body {
   background:
-    radial-gradient(60rem 36rem at 0 0, color-mix(in srgb, var(--primary) 13%, transparent), transparent 70%),
-    radial-gradient(50rem 34rem at 100% 55%, color-mix(in srgb, #0ea5e9 9%, transparent), transparent 70%),
+    radial-gradient(60rem 36rem at 0 0, var(--bg-glow-1), transparent 70%),
+    radial-gradient(50rem 34rem at 100% 55%, var(--bg-glow-2), transparent 70%),
     var(--bg);
 }
 
 /* دکمه‌ها */
-.btn { padding: .55rem 1.4rem; border: 0; border-radius: 10rem; background: var(--grad); color: #fff; box-shadow: 0 10px 24px -10px var(--glow), inset 0 1px 0 rgb(255 255 255 / .3); transition: transform .3s, filter .3s, box-shadow .3s; }
-.btn:hover { background: var(--grad); filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 16px 30px -10px var(--glow); }
+.btn { padding: .55rem 1.4rem; border: 0; border-radius: var(--button-radius); background: var(--grad); color: var(--button-text); box-shadow: 0 10px 24px -10px var(--glow), inset 0 1px 0 rgb(255 255 255 / .3); transition: transform .3s, filter .3s, box-shadow .3s; }
+.btn:hover { background: var(--grad); filter: brightness(var(--button-hover-brightness)); transform: translateY(calc(-1 * var(--button-lift))); box-shadow: 0 16px 30px -10px var(--glow); }
 .btn-ghost, .btn-ghost:hover, :root[data-theme='dark'] .btn-ghost { border: 1px solid var(--border); background: var(--glass); color: var(--text); box-shadow: none; }
 
 /* هدر و منو */
-.hdr { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(42px); }
+.hdr { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(var(--header-blur)); }
 .icon-btn { border-radius: 50%; }
 .search-trigger, .drawer-search, .drawer-link { border-radius: 10rem; }
 .drawer-link[aria-current] { background: var(--grad); color: #fff; }
 
 /* کارت‌ها */
 :root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card) {
-  border: 1px solid var(--edge); border-radius: 1.4rem; background: var(--glass);
+  border: 1px solid var(--edge); border-radius: var(--card-radius); background: var(--glass);
   box-shadow: 0 18px 34px -22px var(--glow), inset 0 1px 0 rgb(255 255 255 / .12);
 }
 :root body :is(.ab-ways div) { margin-bottom: .7rem; padding-inline: 1.25rem; }
 :root body .ab-ways div:first-child { padding-top: 1.25rem; }
 :root body .ab-nums li { padding: 1.25rem; }
 :root body :is(a.soc-card, div.soc-card, .ab-card, .ab-nums li) { transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .45s, border-color .3s; }
-:root body :is(.soc-card, .ab-card, .ab-nums li):hover { transform: translateY(-6px); border-color: var(--primary); box-shadow: 0 22px 40px -16px var(--glow); }
+:root body :is(.soc-card, .ab-card, .ab-nums li):hover { transform: translateY(calc(-1 * var(--card-lift))); border-color: var(--primary); box-shadow: 0 22px 40px -16px var(--glow); }
 :root body .ab-cta { border-radius: 2rem; border-color: var(--edge); box-shadow: 0 30px 60px -34px var(--glow); }
 :root body .ab-alt { background: color-mix(in srgb, var(--subtle) 65%, transparent); }
 
