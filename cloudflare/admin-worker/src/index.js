@@ -259,7 +259,7 @@ async function verifyAdminPassword(password, env, auth) {
 }
 const ALL_PERMISSIONS = ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke","assistant:knowledge","site:theme","orders:read","orders:update","orders:delete"];
 const THEME_DEFAULTS = {"light":{"primary":"#2563eb","primaryHover":"#1d4ed8","primarySoft":"#eff6ff","bg":"#ffffff","surface":"#ffffff","subtle":"#f8fafc","border":"#e5e7eb","text":"#0f172a","muted":"#5b6678","gradientStart":"#1d4ed8","gradientMid":"#2563eb","gradientEnd":"#1d4ed8","glow":"#2563eb","bgGlow1":"#2563eb","bgGlow2":"#0ea5e9","glassStart":"#ffffff","glassEnd":"#ffffff","edge":"#2563eb","buttonText":"#ffffff","glowOpacity":30,"bgGlow1Opacity":13,"bgGlow2Opacity":9,"glassStartOpacity":90,"glassEndOpacity":55,"edgeOpacity":14,"buttonRadius":160,"cardRadius":22,"headerBlur":42,"buttonLift":2,"cardLift":6,"buttonHoverBrightness":110},"dark":{"primary":"#3b82f6","primaryHover":"#60a5fa","primarySoft":"#0d1b36","bg":"#05070d","surface":"#090d17","subtle":"#0e1422","border":"#1d2638","text":"#f1f5f9","muted":"#9aa6ba","gradientStart":"#60a5fa","gradientMid":"#3b82f6","gradientEnd":"#60a5fa","glow":"#3b82f6","bgGlow1":"#3b82f6","bgGlow2":"#0ea5e9","glassStart":"#ffffff","glassEnd":"#ffffff","edge":"#ffffff","buttonText":"#ffffff","glowOpacity":40,"bgGlow1Opacity":13,"bgGlow2Opacity":9,"glassStartOpacity":8,"glassEndOpacity":2,"edgeOpacity":10,"buttonRadius":160,"cardRadius":22,"headerBlur":42,"buttonLift":2,"cardLift":6,"buttonHoverBrightness":110}};
-const THEME_COLOR_FIELDS = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted","gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText"];
+const THEME_COLOR_FIELDS = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted","gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText","ctaSheen","ctaButtonBg","ctaButtonText"];
 const THEME_NUMBER_RANGES = {"glowOpacity":[0,100],"bgGlow1Opacity":[0,100],"bgGlow2Opacity":[0,100],"glassStartOpacity":[0,100],"glassEndOpacity":[0,100],"edgeOpacity":[0,100],"buttonRadius":[0,200],"cardRadius":[0,60],"headerBlur":[0,80],"buttonLift":[0,12],"cardLift":[0,20],"buttonHoverBrightness":[100,150]};
 const THEME_NUMBER_FIELDS = Object.keys(THEME_NUMBER_RANGES);
 function cleanSiteTheme(value) {
@@ -269,12 +269,12 @@ function cleanSiteTheme(value) {
     if (!value[mode] || typeof value[mode] !== "object" || Array.isArray(value[mode])) return null;
     result[mode] = {};
     for (const field of THEME_COLOR_FIELDS) {
-      const color = value[mode][field];
+      const color = value[mode][field] ?? THEME_DEFAULTS[mode][field];
       if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) return null;
       result[mode][field] = color.toLowerCase();
     }
     for (const field of THEME_NUMBER_FIELDS) {
-      const number = value[mode][field];
+      const number = value[mode][field] ?? THEME_DEFAULTS[mode][field];
       const [min, max] = THEME_NUMBER_RANGES[field];
       if (!Number.isInteger(number) || number < min || number > max) return null;
       result[mode][field] = number;
