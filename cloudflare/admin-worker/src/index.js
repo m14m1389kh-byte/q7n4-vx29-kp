@@ -358,6 +358,32 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
   console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
+async function pruneExpiredSecurityEvents(env) {
+  const cutoff = Date.now() - SECURITY_EVENT_SECONDS * 1000;
+  let cursor;
+  let removed = 0;
+  for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
+    const page = await env.SECURITY_KV.list({ prefix: "event:", limit: 1000, ...(cursor ? { cursor } : {}) });
+    await Promise.all(page.keys.map(async key => {
+      const raw = await env.SECURITY_KV.get(key.name);
+      if (!raw) return;
+      try {
+        const event = JSON.parse(raw);
+        const timestamp = Date.parse(event?.at || "");
+        if (!event || !Number.isFinite(timestamp) || timestamp < cutoff) {
+          await env.SECURITY_KV.delete(key.name);
+          removed++;
+        }
+      } catch {
+        await env.SECURITY_KV.delete(key.name);
+        removed++;
+      }
+    }));
+    if (page.list_complete || !page.cursor) break;
+    cursor = page.cursor;
+  }
+  return removed;
+}
 async function readSecurityEvent(env, keyName) {
   const raw = await env.SECURITY_KV.get(keyName);
   if (!raw) return null;
@@ -1127,10 +1153,15 @@ async function handle(request, env) {
     return json({ error: status === 400 ? message : "github_operation_failed" }, status, headers);
   }
 }
-export default { async fetch(request, env) {
-  try { return await handle(request, env); }
-  catch (error) {
-    console.error("ASFIYAE_REQUEST_FAILURE", String(error && error.message || "unknown"));
-    return json({ error: "internal_error" }, 500);
+export default {
+  async fetch(request, env) {
+    try { return await handle(request, env); }
+    catch (error) {
+      console.error("ASFIYAE_REQUEST_FAILURE", String(error && error.message || "unknown"));
+      return json({ error: "internal_error" }, 500);
+    }
+  },
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(pruneExpiredSecurityEvents(env));
   }
-} };
+};
