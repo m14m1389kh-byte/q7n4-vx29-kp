@@ -370,3 +370,18 @@ test("site theme validation retains existing nine-token palettes and defaults ne
   assert.match(worker, /THEME_NUMBER_RANGES/);
   assert.match(worker, /Number\.isInteger\(number\) \|\| number < min \|\| number > max/);
 });
+
+
+test("admin quick theme gallery contains exactly 50 searchable one-click complete palettes", () => {
+  const admin = readFileSync(new URL("../../../public/admin/index.html", import.meta.url), "utf8");
+  const block = admin.match(/const QUICK_THEME_PRESETS=\[([\s\S]*?)\n\];/);
+  assert.ok(block, "quick theme preset catalog should exist");
+  const entries = [...block[1].matchAll(/\["[^"]+","#[0-9a-f]{6}"\]/gi)];
+  assert.equal(entries.length, 50, "exactly 50 presets should be available");
+  assert.equal(new Set(entries.map(([entry]) => entry.match(/"(#[0-9a-f]{6})"/i)[1].toLowerCase())).size, 50, "preset colors should be unique");
+  for (const id of ["themePresetSearch","themePresetGrid","themePresetEmpty"]) assert.ok(admin.includes('id="'+id+'"'));
+  assert.match(admin, /function makeQuickTheme\(accent\)/);
+  assert.match(admin, /Object\.assign\(theme\.light,light\);Object\.assign\(theme\.dark,dark\)/);
+  assert.match(admin, /applyQuickTheme\(button\.dataset\.themePreset\)/);
+  assert.match(admin, /saveTheme\(theme,"تم آمادهٔ/);
+});
