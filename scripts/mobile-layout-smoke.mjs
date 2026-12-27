@@ -197,11 +197,16 @@ async function inspectPage(path, width) {
     assert.equal(await page.locator('#search').evaluate((element) => element.open), true, 'mobile search did not open');
     await page.locator('#search [data-close]').click();
 
+    // در موبایل دکمه‌های تم و زبان از نوار بالا حذف‌اند و فقط داخل منوی همبرگری هستند
+    assert.equal(await page.locator('.hdr-actions [data-theme-toggle]').isVisible(), false, 'mobile header still shows the theme button');
+    assert.equal(await page.locator('.hdr-actions .lang').isVisible(), false, 'mobile header still shows the language button');
     const theme = await page.locator('html').getAttribute('data-theme');
-    await page.locator('[data-theme-toggle]').click();
-    assert.notEqual(await page.locator('html').getAttribute('data-theme'), theme, 'theme toggle did not change theme');
-    await page.locator('[data-theme-toggle]').click();
-    assert.equal(await page.locator('html').getAttribute('data-theme'), theme, 'theme toggle did not restore theme');
+    await page.locator('button[data-open="drawer"]').click();
+    await page.locator('.drawer-foot [data-theme-toggle]').click();
+    assert.notEqual(await page.locator('html').getAttribute('data-theme'), theme, 'drawer theme toggle did not change theme');
+    await page.locator('.drawer-foot [data-theme-toggle]').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), theme, 'drawer theme toggle did not restore theme');
+    await page.locator('#drawer [data-close]').click();
 
     const favorite = page.locator('.pf-fav').first();
     if (await favorite.count()) {
