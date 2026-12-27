@@ -397,3 +397,33 @@ test("public interactive controls inherit the selected theme accent instead of f
   assert.match(styles, /--lab-tint: var\(--primary-soft\)/);
   assert.doesNotMatch(styles, /--liquid-blue: linear-gradient\(135deg, rgb\(30 58 160/);
 });
+
+
+test("site theme editor and quick themes control animated ribbons and network points", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../../../public/admin/index.html", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("src/layouts/Base.astro", root), "utf8");
+  const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  const net = readFileSync(new URL("src/scripts/net.ts", root), "utf8");
+  const core = readFileSync(new URL("src/scripts/net-core.ts", root), "utf8");
+  for (const field of ["ribbonStart","ribbonMid","ribbonAccent","ribbonEnd","networkColor"]) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(admin.includes('"'+field+'"'), "admin exposes "+field);
+    assert.ok(layout.includes('"'+field+'"'), "public theme loads "+field);
+  }
+  for (const field of ["ribbonOpacity","networkOpacity"]) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(admin.includes('"'+field+'"'), "admin exposes "+field);
+    assert.ok(layout.includes("'"+field+"'"), "public theme loads "+field);
+  }
+  assert.match(admin, /function makeQuickTheme\(accent\)/);
+  assert.match(admin, /ribbonStart:tone\(accent/);
+  assert.match(admin, /theme\.light\.networkOpacity=/);
+  assert.match(admin, /theme-preview-atmosphere/);
+  assert.match(net, /asfiyae:themechange/);
+  assert.match(net, /ribbonColors:/);
+  assert.match(core, /ribbonColors = message\.ribbonColors/);
+  assert.match(core, /g\.strokeStyle = g\.fillStyle = networkColor/);
+  assert.match(styles, /--ribbon-start:/);
+  assert.match(styles, /--network-color:/);
+});
