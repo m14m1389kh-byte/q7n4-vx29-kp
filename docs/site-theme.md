@@ -63,3 +63,17 @@ The public site applies all palette fields through CSS custom properties, includ
 ## Publishing
 
 In the management panel, open **شخصی‌سازی تم**, adjust the light and dark colors, review the live preview, and select **ذخیره و انتشار تم**. **بازگردانی مقادیر پیش‌فرض** only resets the editor preview; it does not publish until the save action is used.
+
+
+## رگه‌های متحرک و شبکهٔ نقطه‌ای
+
+هر دو حالت روشن و تاریک اکنون کنترل‌های مستقل برای پس‌زمینهٔ متحرک دارند:
+
+| فیلد | کاربرد |
+| --- | --- |
+| `ribbonStart`, `ribbonMid`, `ribbonAccent`, `ribbonEnd` | چهار رنگ گرادیان رگه‌های هولوگرامی متحرک |
+| `ribbonOpacity` | شدت و شفافیت رگه‌های متحرک |
+| `networkColor` | رنگ نقاط و خطوط متصل‌کنندهٔ شبکه |
+| `networkOpacity` | شدت نمایش نقاط و خطوط شبکه |
+
+این شش کنترل در ویرایشگر جزئی تم و در هر ۵۰ تم سریع مقداردهی می‌شوند. انتخاب تم سریع برای هر دو حالت روشن و تاریک، رنگ‌های هماهنگ رگه‌ها و شبکه را از رنگ شاخص تولید می‌کند. پیش‌نمایش زنده نیز حرکت و بافت نقطه‌ای را نمایش می‌دهد. تغییر تم در صفحهٔ عمومی بدون بارگذاری مجدد، به لایهٔ Canvas پس‌زمینه ارسال می‌شود.
