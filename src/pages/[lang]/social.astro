@@ -25,11 +25,13 @@ const about: Record<string, Record<Lang, string>> = {
       </header>
       <ul class="sp-grid">
         {social.map((s) => (
-          <li class="soc-card" data-social-card={s.id}>
+          <li class="soc-card">
             <span class={`sp-icon ic-${s.id}`}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} /></span>
             <h2>{s.title[lang]}</h2>
             <p>{about[s.id]?.[lang]}</p>
-            <a class="btn" data-social-id={s.id} href={s.url || "#"} target="_blank" rel="noopener noreferrer">{fa ? "ورود به کانال" : "Open channel"}</a>
+            {s.url
+              ? <a class="btn" href={s.url} target="_blank" rel="noopener noreferrer">{fa ? 'ورود به کانال' : 'Open channel'}</a>
+              : <button type="button" class="btn btn-ghost" data-soon={fa ? 'نشانی به‌زودی اضافه می‌شود' : 'Link coming soon'}>{fa ? 'دنبال کردن' : 'Follow'}</button>}
           </li>
         ))}
       </ul>
