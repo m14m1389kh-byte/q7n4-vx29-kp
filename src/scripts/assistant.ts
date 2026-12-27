@@ -191,11 +191,19 @@ export function start(host: HTMLElement) {
 
   let ready = false;
   launch.addEventListener('click', () => ready && toggle(!host.classList.contains('is-open')));
+  // کلیک یا لمس بیرون از دستیار، پنجره را می‌بندد
+  addEventListener('pointerdown', (e) => {
+    if (!host.classList.contains('is-open')) return;
+    const target = e.target;
+    if (target instanceof Element && !target.closest('.as')) toggle(false);
+  });
   host.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && host.classList.contains('is-open')) toggle(false);
   });
   const send = $<HTMLButtonElement>('.as-send');
-  send.addEventListener('animationend', () => send.classList.remove('is-sending'));
+  send.addEventListener('animationend', (e) => {
+    if (e.target instanceof Element && e.target.classList.contains('as-plane')) send.classList.remove('is-sending');
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.trim();
