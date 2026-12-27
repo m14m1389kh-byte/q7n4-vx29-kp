@@ -86,9 +86,14 @@ button, summary { cursor: pointer; }
 
 @media (min-width: 640px) and (max-width: 1023px) { .cta-top { display: inline-flex; } .hdr-actions { gap: .5rem; } .top-search span:not(.icon) { display: inline; } .top-search { border: 1px solid var(--border); padding-inline: .8rem; } }
 
+.hdr-actions .account-mobile { display: none; }
+
 @media (max-width: 767px) {
   /* در موبایل دکمه‌های تم و زبان از نوار بالا حذف‌اند و فقط داخل منوی همبرگری هستند */
   .hdr-actions .lang, .hdr-actions [data-theme-toggle] { display: none; }
+  /* حساب کاربری: در موبایل اولین آیکون از سمت چپ (کنار علاقه‌مندی و جستجو)، در دسکتاپ سر جای خودش سمت راست */
+  .hdr-brand .account-brand { display: none; }
+  .hdr-actions .account-mobile { display: inline-grid; order: 99; }
 }
 
 @media (max-width: 360px) {
@@ -132,8 +137,6 @@ summary .chev { margin-inline-start: auto; }
 .drawer-sub a, .drawer-sub summary { display: flex; align-items: center; min-height: 2.5rem; padding-inline: .6rem; border-radius: .5rem; }
 .drawer-sub a:hover, .drawer-sub summary:hover { color: var(--primary); }
 .drawer-foot { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .75rem .75rem max(.75rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
-.drawer-foot .btn:first-child { grid-column: 1 / -1; }
-.drawer-foot [data-theme-toggle] { white-space: normal; line-height: 1.35; font-size: .82rem; }
 
 /* پنجره جستجو */
 .search-modal { width: min(56rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); border: 1px solid var(--border); border-radius: 1.25rem; box-shadow: var(--shadow); }
