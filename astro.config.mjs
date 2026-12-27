@@ -4,8 +4,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// دامنه‌ی اصلی سایت برای canonical، sitemap و Open Graph (مثلاً https://example.ir)
-const { url } = JSON.parse(readFileSync(new URL('./data/site.json', import.meta.url), 'utf8'));
+// Set PUBLIC_SITE_URL only after a custom domain is connected and verified.
 
 const serviceWorkerVersioning = {
   name: 'asfiyae-service-worker-versioning',
@@ -46,7 +45,7 @@ const serviceWorkerVersioning = {
 
 // برای GitHub Pages: BASE_PATH=/نام-مخزن/ npm run build
 export default defineConfig({
-  site: url || undefined,
+  site: process.env.PUBLIC_SITE_URL || undefined,
   base: process.env.BASE_PATH || '/',
   trailingSlash: 'always',
   devToolbar: { enabled: false },

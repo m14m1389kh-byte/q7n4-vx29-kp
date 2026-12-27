@@ -14,7 +14,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
 const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
-const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
+const SECURITY_EVENT_SECONDS = 5 * 24 * 60 * 60;
 const SESSION_IDLE_SECONDS = 30 * 60;
 
 function json(data, status, headers) {
@@ -358,15 +358,28 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
   console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
+async function readSecurityEvent(env, keyName) {
+  const raw = await env.SECURITY_KV.get(keyName);
+  if (!raw) return null;
+  try {
+    const event = JSON.parse(raw);
+    const timestamp = Date.parse(event?.at || "");
+    if (!event || !Number.isFinite(timestamp) || timestamp < Date.now() - SECURITY_EVENT_SECONDS * 1000) {
+      await env.SECURITY_KV.delete(keyName);
+      return null;
+    }
+    return event;
+  } catch {
+    await env.SECURITY_KV.delete(keyName);
+    return null;
+  }
+}
 async function listSecurityAuditEvents(env) {
   const events = [];
   let cursor;
   for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
     const page = await env.SECURITY_KV.list({ prefix: "event:", limit: 1000, ...(cursor ? { cursor } : {}) });
-    const values = await Promise.all(page.keys.map(async key => {
-      const raw = await env.SECURITY_KV.get(key.name);
-      try { return raw ? JSON.parse(raw) : null; } catch { return null; }
-    }));
+    const values = await Promise.all(page.keys.map(key => readSecurityEvent(env, key.name)));
     for (const event of values) if (event && event.at && (event.type === "failed_login_attempt" || String(event.type).startsWith("ip_blocked_"))) events.push(event);
     if (page.list_complete || !page.cursor) break;
     cursor = page.cursor;
@@ -973,10 +986,7 @@ async function handle(request, env) {
     if (path === "/api/security/events" && request.method === "GET") {
       if (!permitted("security:read")) return json({ error: "forbidden" }, 403, headers);
       const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
-      const items = await Promise.all(listed.keys.map(async item => {
-        const value = await env.SECURITY_KV.get(item.name);
-        try { return value ? JSON.parse(value) : null; } catch { return null; }
-      }));
+      const items = await Promise.all(listed.keys.map(item => readSecurityEvent(env, item.name)));
       return json(items.filter(Boolean).sort((a,b) => b.at.localeCompare(a.at)), 200, headers);
     }
     if (path === "/api/publish-status" && request.method === "GET") {

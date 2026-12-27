@@ -15,11 +15,21 @@ if (panel) {
   try { sessionToken = sessionStorage.getItem('asfiyae-customer-session') || ''; } catch {}
   const t = (faText:string,enText:string) => fa ? faText : enText;
   const fmtDate = (value:string) => { try { return new Date(value).toLocaleDateString(fa?'fa-IR':'en-US'); } catch { return value; } };
+  let mutationQueue: Promise<unknown> = Promise.resolve();
+  function serializeMutation<T>(task: () => Promise<T>): Promise<T> {
+    const next = mutationQueue.then(task, task) as Promise<T>;
+    mutationQueue = next.then(() => undefined, () => undefined);
+    return next;
+  }
   async function request(path:string, options:RequestInit = {}) {
-    const response = await fetch(API + path, { ...options, credentials:'omit', cache:'no-store', headers:{ ...(options.body ? {'content-type':'application/json'} : {}), ...(sessionToken ? { authorization:'Bearer '+sessionToken } : {}), ...(options.headers||{}) } });
-    const payload = await response.json().catch(()=>({}));
-    if (!response.ok) throw new Error(payload.error || 'request_failed');
-    return payload;
+    const method = String(options.method || 'GET').toUpperCase();
+    const execute = async () => {
+      const response = await fetch(API + path, { ...options, credentials:'omit', cache:'no-store', headers:{ ...(options.body ? {'content-type':'application/json'} : {}), ...(sessionToken ? { authorization:'Bearer '+sessionToken } : {}), ...(options.headers||{}) } });
+      const payload = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(payload.error || 'request_failed');
+      return payload;
+    };
+    return ['GET','HEAD'].includes(method) ? execute() : serializeMutation(execute);
   }
   function showStatus(message:string, error=false) { status.textContent=message; status.dataset.state=error?'error':'success'; }
   function setMode(next:'login'|'register') {

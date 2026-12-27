@@ -3,7 +3,11 @@ import { langs, url } from '../utils/i18n';
 import { pages, realProjects } from '../utils/seo';
 
 // sitemap آدرس کامل می‌خواهد؛ بدون دامنه ساخته نمی‌شود
-export const getStaticPaths = () => (import.meta.env.SITE ? [{ params: { sitemap: 'sitemap' } }] : []);
+export const getStaticPaths = () => {
+  const site = import.meta.env.SITE;
+  if (!site || import.meta.env.PUBLIC_INDEXING_ENABLED !== 'true') return [];
+  return new URL(site).hostname.endsWith('.github.io') ? [] : [{ params: { sitemap: 'sitemap' } }];
+};
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
