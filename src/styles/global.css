@@ -967,3 +967,39 @@ html.mobile-lite body .as:not(.is-open) .as-launch {
 }
 /* در حالت موبایلِ سبک همان‌طور که قبلاً برای کارت‌ها خاموش بود، این ظهور هم اجرا نمی‌شود */
 html.mobile-lite :is(.pf-card, .sp-grid li, .team-text, .ab-clients li, .ab-ways div, .ftr-grid > *) { animation: none !important; }
+
+/* ---------- پنل حساب کاربری: کارت‌ها و حباب‌های ساخته‌شده با جاوااسکریپت ----------
+   این عناصر (account-item / account-message / account-empty) در customer-account.ts ساخته می‌شوند و
+   ویژگی data-astro-cid کامپوننت را ندارند؛ پس استایل‌شان باید این‌جا و سراسری باشد تا اعمال شود.
+   هندسه و معنای رنگ‌ها همان قبلی است، فقط با همان شیشه‌ی مایع سایت. */
+:root body .account-item {
+  padding: .85rem .95rem; border: 1px solid color-mix(in srgb, var(--primary) 14%, rgb(255 255 255 / .35));
+  border-radius: 1.15rem; background-color: var(--frost); background-image: var(--gloss);
+  box-shadow: var(--box-shadow), var(--rim);
+  transition: transform .45s var(--springy), box-shadow .45s, border-color .3s;
+}
+:root body .account-item strong { display: block; }
+:root body .account-item small { display: block; color: var(--muted); }
+:root body .account-item :is(a, button) { display: inline-flex; margin-top: .5rem; }
+@media (hover:hover) and (pointer:fine) {
+  :root body .account-item:hover { transform: translateY(-3px); box-shadow: var(--box-shadow-hover), var(--rim); }
+}
+:root body .account-message {
+  flex-shrink: 0; max-width: 88%; padding: .6rem .85rem; border: 1px solid color-mix(in srgb, var(--primary) 14%, rgb(255 255 255 / .35));
+  border-radius: 1.1rem; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.9;
+}
+:root body .account-message p { margin: 0; white-space: pre-wrap; }
+:root body .account-message small { display: block; font-size: .7rem; opacity: .78; margin-bottom: .2rem; }
+:root body .account-message[data-sender='admin'] {
+  align-self: flex-start; background-color: var(--frost); background-image: var(--gloss); color: var(--text);
+  border-start-start-radius: .35rem; box-shadow: var(--box-shadow), var(--rim);
+}
+:root body .account-message[data-sender='user'] {
+  align-self: flex-end; background: var(--liquid), var(--liquid-blue); color: #fff; border-color: rgb(255 255 255 / .5);
+  border-start-end-radius: .35rem; text-shadow: 0 1px 2px rgb(2 6 23 / .3); box-shadow: 0 10px 24px -12px var(--glow), var(--liquid-rim);
+}
+:root body .account-empty {
+  color: var(--muted); font-size: .85rem; padding: .9rem; text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--primary) 22%, transparent); border-radius: 1rem;
+  background-color: color-mix(in srgb, var(--surface) 55%, transparent); background-image: var(--gloss);
+}
