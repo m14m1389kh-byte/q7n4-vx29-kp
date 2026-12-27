@@ -4,6 +4,7 @@ import { BLOCK_DURATION_MS, getBlockUntil, getDurationUntil, isBlockActive, isPe
 import { applyProjectChanges, cleanProjects, getProjectChanges } from "./project-policy.js";
 import { makePortfolioCommitFiles, validatePortfolioImage } from "./portfolio-transaction.js";
 import { createPortfolioCommit } from "./github-git.js";
+import { cleanSocialLinks, validateSocialIcon } from "./social-policy.js";
 import { createOrder, listOrders, updateOrder, deleteOrder } from "./orders.js";
 import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, updateCustomerThreadStatus, customerUpdateProfile, adminSupportThreads, adminSupportMessages, adminReplySupport, listCustomerUsers } from "./customers.js";
 
@@ -281,25 +282,6 @@ function cleanSiteTheme(value) {
     }
   }
   return result;
-}
-function cleanSocialLinks(value) {
-  if (!Array.isArray(value) || value.length > 12) return null;
-  const seen = new Set();
-  const links = [];
-  for (const item of value) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
-    const id = String(item.id || "").trim().toLowerCase();
-    const fa = String(item.title?.fa || "").trim().slice(0, 40);
-    const en = String(item.title?.en || "").trim().slice(0, 40);
-    const url = String(item.url || "").trim();
-    const icon = String(item.icon || "").trim();
-    if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(id) || seen.has(id) || !fa) return null;
-    if (url && (url.length > 300 || !/^https:\/\/[^\s"'<>]+$/.test(url))) return null;
-    if (icon && !/^[a-z0-9][a-z0-9-]*\.(webp|png|jpe?g|svg)$/.test(icon)) return null;
-    seen.add(id);
-    links.push({ id, title: { fa, en: en || fa }, url, icon });
-  }
-  return links;
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function normalizeEmail(value) { return String(value || "").trim().toLowerCase(); }
@@ -869,19 +851,52 @@ async function handle(request, env) {
     }
     if (path === "/api/site/social" && request.method === "PUT") {
       if (!permitted("content:create")) return json({ error: "forbidden" }, 403, headers);
-      const bounded = await boundedRequest(request, 16384);
+      const bounded = await boundedRequest(request, 11 * 1024 * 1024);
       if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
       let data;
       try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
-      const links = cleanSocialLinks(data && data.links);
+      let links = cleanSocialLinks(data && data.links);
+      const uploads = data && data.iconUploads === undefined ? [] : data.iconUploads;
+      if (!links || !Array.isArray(uploads) || uploads.length > 12) return json({ error: "invalid_social_links" }, 400, headers);
+      if (uploads.length && !permitted("media:upload")) return json({ error: "forbidden" }, 403, headers);
+      const uploaded = new Map();
+      let totalBytes = 0;
+      for (const upload of uploads) {
+        if (!upload || typeof upload !== "object" || typeof upload.base64 !== "string" ||
+            upload.base64.length > 2_800_000 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(upload.base64)) {
+          return json({ error: "invalid_social_icon" }, 400, headers);
+        }
+        let raw;
+        try { raw = atob(upload.base64); } catch { return json({ error: "invalid_social_icon" }, 400, headers); }
+        const bytes = Uint8Array.from(raw, char => char.charCodeAt(0));
+        totalBytes += bytes.byteLength;
+        if (totalBytes > 8 * 1024 * 1024) return json({ error: "social_icons_too_large" }, 413, headers);
+        let meta;
+        try { meta = validateSocialIcon({ id: upload.id, mime: upload.mime, bytes }); }
+        catch (error) { return json({ error: error.message || "invalid_social_icon" }, 400, headers); }
+        if (uploaded.has(upload.id)) return json({ error: "duplicate_social_icon" }, 400, headers);
+        uploaded.set(upload.id, { ...meta, bytes });
+      }
+      if ([...uploaded.keys()].some(id => !links.some(link => link.id === id))) return json({ error: "social_icon_network_missing" }, 400, headers);
+      links = links.map(link => uploaded.has(link.id) ? { ...link, icon: uploaded.get(link.id).path } : link);
+      links = cleanSocialLinks(links);
       if (!links) return json({ error: "invalid_social_links" }, 400, headers);
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const head = await githubApi(env, "/repos/" + env.GITHUB_OWNER + "/" + env.GITHUB_REPO + "/git/ref/heads/" + encodeURIComponent(env.GITHUB_BRANCH || "main"));
+          const previousLinks = await readSocialLinks(env, head.object.sha);
           const files = new Map([["data/social-links.json", new TextEncoder().encode(JSON.stringify(links, null, 2) + "\n")]]);
-          const commitSha = await createPortfolioCommit({ owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch: env.GITHUB_BRANCH || "main", token: env.GITHUB_TOKEN, parentSha: head.object.sha, message: "Update social links", files });
-          await recordSecurityEvent(env, "site_social_updated", ip, { count: links.length });
-          return json({ ok: true, commitSha, count: links.length }, 200, headers);
+          for (const item of uploaded.values()) files.set("public/" + item.path, item.bytes);
+          if (permitted("media:delete")) {
+            const retained = new Set(links.map(link => link.icon).filter(icon => icon.startsWith("media/social-icons/")));
+            for (const previous of previousLinks) {
+              const oldIcon = String(previous.icon || "");
+              if (oldIcon.startsWith("media/social-icons/") && !retained.has(oldIcon)) files.set("public/" + oldIcon, null);
+            }
+          }
+          const commitSha = await createPortfolioCommit({ owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch: env.GITHUB_BRANCH || "main", token: env.GITHUB_TOKEN, parentSha: head.object.sha, message: "Update social links and custom icons", files });
+          await recordSecurityEvent(env, "site_social_updated", ip, { count: links.length, uploadedIcons: uploaded.size });
+          return json({ ok: true, commitSha, count: links.length, links }, 200, headers);
         } catch (error) {
           if (error.message === "github_ref_conflict" && attempt < 2) continue;
           return json({ error: error.message === "github_ref_conflict" ? "social_conflict" : "github_operation_failed" }, 502, headers);
