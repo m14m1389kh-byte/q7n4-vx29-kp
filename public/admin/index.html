@@ -81,7 +81,7 @@ function storageGet(area,key){try{return window[area].getItem(key)}catch{return 
 function storageSet(area,key,value){try{window[area].setItem(key,value);return true}catch{return false}}
 function storageRemove(area,key){try{window[area].removeItem(key);return true}catch{return false}}
 let adminSiteTheme=null;
-function applyAdminSiteAccent(){const palette=adminSiteTheme?.[document.documentElement.dataset.theme==="dark"?"dark":"light"];if(!palette)return;document.documentElement.style.setProperty("--primary",palette.primary);document.documentElement.style.setProperty("--primary-soft",palette.primarySoft)}
+function applyAdminSiteAccent(){const palette=adminSiteTheme?.[document.documentElement.dataset.theme==="dark"?"dark":"light"];if(!palette)return;const root=document.documentElement;const tokens={"--bg":palette.bg,"--surface":palette.surface,"--soft":palette.subtle,"--line":palette.border,"--text":palette.text,"--muted":palette.muted,"--primary":palette.primary,"--primary-hover":palette.primaryHover,"--primary-soft":palette.primarySoft};for(const [name,value] of Object.entries(tokens)){if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))root.style.setProperty(name,value)}root.style.colorScheme=root.dataset.theme==="dark"?"dark":"light"}
 fetch(API+"/api/site/theme",{cache:"no-store"}).then(response=>response.ok?response.json():null).then(payload=>{if(payload?.theme){adminSiteTheme=payload.theme;applyAdminSiteAccent()}}).catch(()=>{});
 let projects=[],authToken=storageGet("sessionStorage","asfiyae_admin_token")||"",activeView="projects";
 const portfolioStatuses=new Map();let portfolioOperationLabel="در حال انتشار",activePortfolioMonitor={};
