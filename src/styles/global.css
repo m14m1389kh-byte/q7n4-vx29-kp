@@ -3,16 +3,16 @@
 @font-face { font-family: 'Peyda'; src: url('../assets/fonts/peyda-bold.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: 'Peyda'; src: url('../assets/fonts/peyda-black.woff2') format('woff2'); font-weight: 800 900; font-display: swap; }
 :root {
-  --primary: #2563eb; --primary-hover: #1d4ed8; --primary-soft: #eff6ff;
-  --bg: #fff; --surface: #fff; --subtle: #f8fafc; --border: #e5e7eb;
-  --text: #0f172a; --muted: #5b6678; --shadow: 0 18px 45px -12px rgb(15 23 42 / .2);
+  --primary: var(--asfiyae-light-primary, #2563eb); --primary-hover: var(--asfiyae-light-primaryHover, #1d4ed8); --primary-soft: var(--asfiyae-light-primarySoft, #eff6ff);
+  --bg: var(--asfiyae-light-bg, #fff); --surface: var(--asfiyae-light-surface, #fff); --subtle: var(--asfiyae-light-subtle, #f8fafc); --border: var(--asfiyae-light-border, #e5e7eb);
+  --text: var(--asfiyae-light-text, #0f172a); --muted: var(--asfiyae-light-muted, #5b6678); --shadow: 0 18px 45px -12px rgb(15 23 42 / .2);
   --top: 3.5rem; --header: var(--top);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --primary: #3b82f6; --primary-hover: #60a5fa; --primary-soft: #0d1b36;
-  --bg: #05070d; --surface: #090d17; --subtle: #0e1422; --border: #1d2638;
-  --text: #f1f5f9; --muted: #9aa6ba; --shadow: 0 18px 45px -12px rgb(0 0 0 / .8);
+  --primary: var(--asfiyae-dark-primary, #3b82f6); --primary-hover: var(--asfiyae-dark-primaryHover, #60a5fa); --primary-soft: var(--asfiyae-dark-primarySoft, #0d1b36);
+  --bg: var(--asfiyae-dark-bg, #05070d); --surface: var(--asfiyae-dark-surface, #090d17); --subtle: var(--asfiyae-dark-subtle, #0e1422); --border: var(--asfiyae-dark-border, #1d2638);
+  --text: var(--asfiyae-dark-text, #f1f5f9); --muted: var(--asfiyae-dark-muted, #9aa6ba); --shadow: 0 18px 45px -12px rgb(0 0 0 / .8);
   color-scheme: dark;
 }
 
@@ -50,6 +50,7 @@ button, summary { cursor: pointer; }
 .hdr-brand { gap: .35rem; }
 .logo { display: flex; align-items: center; flex-shrink: 0; }
 .logo-img { height: 2.25rem; width: auto; max-width: 11rem; object-fit: contain; }
+.logo-img, .team-logo img { filter: var(--asfiyae-logo-filter, none); }
 .logo-dark, :root[data-theme='dark'] .logo-light { display: none; }
 :root[data-theme='dark'] .logo-dark { display: block; }
 .logo-text { display: grid; line-height: 1.15; }
@@ -62,6 +63,16 @@ button, summary { cursor: pointer; }
 .search-trigger:hover { color: var(--primary); background: var(--subtle); }
 
 @media (min-width: 640px) and (max-width: 1023px) { .cta-top { display: inline-flex; } .hdr-actions { gap: .5rem; } .top-search span:not(.icon) { display: inline; } .top-search { border: 1px solid var(--border); padding-inline: .8rem; } }
+
+@media (max-width: 360px) {
+  .hdr-row { gap: .4rem; }
+  .hdr-brand { gap: .2rem; }
+  .hdr-actions { gap: 0; }
+  .hdr-actions .top-search { display: none; }
+  .hdr-brand .icon-btn, .hdr-actions .icon-btn { width: 2.15rem; height: 2.15rem; }
+  .hdr-actions .lang { padding-inline: .35rem; }
+}
+
 @media (min-width: 1024px) {
   .hdr-top { border-color: var(--border); }
 }
@@ -129,12 +140,12 @@ main { padding-top: var(--header); }
 .lab-hint { display: none; position: absolute; z-index: 1; bottom: 1.5rem; inset-inline-end: 2rem; align-items: center; gap: .3rem; margin: 0; font-size: .8rem; font-weight: 600; color: var(--muted); pointer-events: none; }
 @media (min-width: 640px) { .lab-hint { display: flex; } }
 .lab-fallback { display: none; }
-.lab.no-webgl { height: auto; margin-top: 0; }
+.lab.no-webgl, .no-webgl .lab { height: auto; margin-top: 0; }
 .no-webgl .lab-stage { position: static; height: auto; }
 .no-webgl .lab-canvas, .no-webgl .lab-hint, .no-webgl .lab-stage::after { display: none; }
 .no-webgl .lab-intro { position: static; padding: 2rem 1rem; }
 .no-webgl .lab-fallback { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .75rem; list-style: none; margin: 0; padding: 1rem; }
-.lab-fallback button { display: grid; place-content: center; width: 100%; aspect-ratio: 4 / 5; border: 0; border-radius: .8rem; background: linear-gradient(30deg, #1d4ed8, #60a5fa); color: #fff; }
+.lab-fallback button { display: grid; place-content: center; width: 100%; aspect-ratio: 4 / 5; border: 0; border-radius: .8rem; background: linear-gradient(30deg, var(--primary-hover), var(--primary)); color: #fff; }
 
 .lab-modal { position: fixed; inset-block: .5rem; inset-inline: .5rem; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 1px solid var(--border); border-radius: .9rem; box-shadow: var(--shadow); overflow: auto; }
 .lab-modal[open] { animation: lab-in .5s cubic-bezier(.22, 1, .36, 1); }
@@ -162,10 +173,10 @@ main { padding-top: var(--header); }
 
 /* ---------- ظاهر کلی: گوشه‌های گرد، درخشش آبی، کارت‌های شیشه‌ای ---------- */
 :root {
-  --grad: linear-gradient(135deg, #1e40af, #2563eb 55%, #0284c7);
-  --glow: rgb(37 99 235 / .3);
+  --grad: linear-gradient(135deg, var(--primary-hover), var(--primary) 55%, var(--primary-hover));
+  --glow: color-mix(in srgb, var(--primary) 30%, transparent);
   --glass: linear-gradient(160deg, rgb(255 255 255 / .9), rgb(255 255 255 / .55));
-  --edge: rgb(37 99 235 / .14);
+  --edge: color-mix(in srgb, var(--primary) 14%, transparent);
 }
 :root[data-theme='dark'] {
   --glow: rgb(59 130 246 / .4);
@@ -212,7 +223,7 @@ body {
 .cta-icon .icon svg { width: 1.5rem; height: 1.5rem; }
 .cta-band p { display: grid; flex: 1; min-width: 12rem; margin: 0; }
 .cta-band strong { font-size: 1.15rem; font-weight: 900; }
-.cta-band a { padding: .65rem 1.6rem; border-radius: 10rem; background: #fff; color: #1e40af; font-weight: 800; transition: transform .3s; }
+.cta-band a { padding: .65rem 1.6rem; border-radius: 10rem; background: #fff; color: var(--primary-hover); font-weight: 800; transition: transform .3s; }
 .cta-band a:hover { transform: translateY(-2px) scale(1.03); }
 
 /* پاورقی */
@@ -235,9 +246,8 @@ body {
 
 /* ظاهر شدن نرم هنگام پیمایش (در مرورگرهایی که پشتیبانی می‌کنند) */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root body :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: rise linear both; animation-range: entry 0% entry 60%; }
-    :root body .ab-card, :root body .ab-nums li, :root body .contact-card, :root body .cta-band { animation-timeline: view(); }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    :root body :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
   }
   @keyframes rise { from { opacity: 0; translate: 0 1.75rem; } }
 }
@@ -266,7 +276,7 @@ body {
 .pf-vertical .pf-media { aspect-ratio: 9 / 16; }
 .pf-horizontal .pf-media { aspect-ratio: 16 / 9; }
 .pf-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .65s cubic-bezier(.22, 1, .36, 1); }
-.pf-blank { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font-weight: 700; background: repeating-radial-gradient(circle at 0 0, transparent 0 3.4rem, rgb(255 255 255 / .14) 3.4rem calc(3.4rem + 1px)), linear-gradient(30deg, #0b1b3f, #2563eb 70%, #60a5fa); }
+.pf-blank { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font-weight: 700; background: repeating-radial-gradient(circle at 0 0, transparent 0 3.4rem, rgb(255 255 255 / .14) 3.4rem calc(3.4rem + 1px)), linear-gradient(30deg, var(--primary-hover), var(--primary) 70%, var(--primary-hover)); }
 .pf-play { position: absolute; top: .65rem; inset-inline-start: .65rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid rgb(255 255 255 / .55); border-radius: 50%; background: rgb(2 6 23 / .45); }
 .pf-play svg { width: .9rem; height: .9rem; fill: #fff; }
 .pf-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; min-height: 3rem; margin-top: .65rem; padding-inline-end: 2.9rem; font-weight: 700; line-height: 1.6; }
@@ -289,7 +299,7 @@ body {
 .pf-frame { justify-self: center; overflow: hidden; border-radius: 1rem; background: #020617; touch-action: pan-y; width: min(100%, 52vh); aspect-ratio: 4 / 5; }
 .pf-frame.pf-vertical { width: min(100%, 36vh); aspect-ratio: 9 / 16; }
 .pf-frame.pf-horizontal { width: 100%; max-width: 110vh; aspect-ratio: 16 / 9; }
-.pf-frame :is(img, video) { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pf-frame :is(img, video, iframe) { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; }
 .pf-text { color: var(--muted); text-align: center; }
 .pf-actions { display: flex; justify-content: center; gap: .75rem; }
 @media (max-width: 639px) { .pf-nav { width: 2rem; height: 2rem; } .pf-viewer { padding: .75rem; } }
@@ -308,8 +318,8 @@ body {
 @media print { .net-glow, .net-bg, .net-focus { display: none; } }
 
 /* ---------- سایه‌ی پررنگ‌تر باکس‌ها ---------- */
-:root { --box-shadow: 0 4px 16px rgb(15 23 42 / .06), 0 18px 48px -4px rgb(30 58 138 / .13), 0 40px 110px -10px rgb(30 58 138 / .18); --box-shadow-hover: 0 6px 20px rgb(15 23 42 / .07), 0 26px 64px -4px rgb(30 64 175 / .17), 0 56px 130px -12px rgb(30 64 175 / .24); }
-:root[data-theme='dark'] { --box-shadow: 0 4px 16px rgb(0 0 0 / .28), 0 18px 48px -4px rgb(0 0 0 / .45), 0 40px 110px -10px rgb(0 0 0 / .6); --box-shadow-hover: 0 6px 20px rgb(0 0 0 / .3), 0 26px 64px -4px rgb(0 0 0 / .5), 0 56px 130px -12px rgb(37 99 235 / .34); }
+:root { --box-shadow: 0 4px 16px rgb(15 23 42 / .06), 0 18px 48px -4px color-mix(in srgb, var(--primary-hover) 13%, transparent), 0 40px 110px -10px color-mix(in srgb, var(--primary-hover) 18%, transparent); --box-shadow-hover: 0 6px 20px rgb(15 23 42 / .07), 0 26px 64px -4px color-mix(in srgb, var(--primary-hover) 17%, transparent), 0 56px 130px -12px color-mix(in srgb, var(--primary-hover) 24%, transparent); }
+:root[data-theme='dark'] { --box-shadow: 0 4px 16px rgb(0 0 0 / .28), 0 18px 48px -4px rgb(0 0 0 / .45), 0 40px 110px -10px rgb(0 0 0 / .6); --box-shadow-hover: 0 6px 20px rgb(0 0 0 / .3), 0 26px 64px -4px rgb(0 0 0 / .5), 0 56px 130px -12px color-mix(in srgb, var(--primary) 34%, transparent); }
 :root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card, .ab-cta) { background-color: var(--surface); box-shadow: var(--box-shadow); }
 :root body :is(.pf-media, .pf-fav, .pf-tabs button:not([aria-pressed='true']), .cta-band) { box-shadow: var(--box-shadow); }
 :root body :is(.pf-tabs button:not([aria-pressed='true']), .pf-fav) { background: var(--surface); }
@@ -358,7 +368,7 @@ html { scrollbar-gutter: stable; }
 }
 :root body :is(.soc-card, .ab-card, .ab-nums li):hover, :root body .pf-fav:hover { box-shadow: var(--box-shadow-hover), var(--rim); }
 /* باکس‌های آبی: همان آبی با برق شیشه */
-:root body .cta-band { background: radial-gradient(18rem 9rem at 12% 0, rgb(255 255 255 / .34), transparent 70%), linear-gradient(135deg, rgb(30 64 175 / .84), rgb(37 99 235 / .78) 55%, rgb(2 132 199 / .8)); -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur); box-shadow: var(--box-shadow), inset 0 1.5px 1px rgb(255 255 255 / .65), inset 0 -1.5px 2px rgb(255 255 255 / .35), inset 0 0 22px rgb(255 255 255 / .18); }
+:root body .cta-band { background: radial-gradient(18rem 9rem at 12% 0, rgb(255 255 255 / .34), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--primary-hover) 84%, transparent), color-mix(in srgb, var(--primary) 78%, transparent) 55%, color-mix(in srgb, var(--primary-hover) 80%, transparent)); -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur); box-shadow: var(--box-shadow), inset 0 1.5px 1px rgb(255 255 255 / .65), inset 0 -1.5px 2px rgb(255 255 255 / .35), inset 0 0 22px rgb(255 255 255 / .18); }
 .pf-media::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(135deg, rgb(255 255 255 / .34), rgb(255 255 255 / .06) 36%, transparent 58%, rgb(255 255 255 / .16));
   box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .7), inset 0 -1.5px 2px rgb(255 255 255 / .35), inset 0 0 22px rgb(255 255 255 / .16); }
@@ -427,10 +437,10 @@ html.intro .hdr { transform: translateY(-105%); visibility: hidden; }
 @media (max-width: 639px) { :root body .lab-intro h1 { font-size: 1.35rem; } :root body .lab-hint { display: none; } }
 
 /* ---------- عنوان کنار دکمه، بدون باکس، روی گرادینت آبی پایین صفحه ---------- */
-.lab-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 34%; pointer-events: none; background: linear-gradient(transparent, rgb(37 99 235 / .72) 38%, rgb(29 78 216 / .96) 68%, #1e3a8a); }
+.lab-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 34%; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--primary) 72%, transparent) 38%, color-mix(in srgb, var(--primary-hover) 96%, transparent) 68%, var(--primary-hover)); }
 :root body .lab-intro { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; max-width: calc(100% - 2rem); bottom: clamp(1.25rem, 4svh, 2.5rem); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root body .lab-intro h1 { margin: 0; color: #fff; }
-:root body .lab-intro .btn { background: #fff; color: #1e40af; }
+:root body .lab-intro .btn { background: #fff; color: var(--primary-hover); }
 :root body .lab-hint { bottom: clamp(1.25rem, 4svh, 2.5rem); padding: .4rem 0; background: none; color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (max-width: 639px) { :root body .lab-intro { inset-inline: 1rem; justify-content: space-between; gap: .5rem; } :root body .lab-intro h1 { font-size: 1.2rem; } }
 
@@ -453,7 +463,7 @@ html.intro .hdr { transform: translateY(-105%); visibility: hidden; }
 .team-text h2 { margin: 0 0 1rem; font-size: clamp(1.75rem, 3.5vw, 2.75rem); font-weight: 900; }
 .team-text p { margin: 0 0 1rem; line-height: 2; }
 .team-text ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.75rem; padding: 0; list-style: none; }
-.team-text li { padding: .35rem 1rem; border: 1px solid rgb(37 99 235 / .3); border-radius: 99px; font-weight: 700; font-size: .875rem; }
+.team-text li { padding: .35rem 1rem; border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); border-radius: 99px; font-weight: 700; font-size: .875rem; }
 .team-text .btn { display: inline-flex; }
 /* لوگو همیشه سمت راست، متن سمت چپ */
 :root[dir='ltr'] .team-logo { order: 2; }
@@ -471,7 +481,7 @@ html.intro .hdr { transform: translateY(-105%); visibility: hidden; }
 .search-cats input:checked + span, .search-cats .pill:hover input:checked + span { border-color: transparent; background: var(--grad); color: #fff; box-shadow: 0 8px 18px -8px var(--glow); }
 .search-cats input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* سایه‌ی نرم زیر لوگوی معلق */
-.team-logo::after { content: ''; position: absolute; inset: auto 22% 2% 22%; height: 1.6rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 58 138 / .38), transparent); pointer-events: none; animation: team-shadow 6.28s ease-in-out infinite; }
+.team-logo::after { content: ''; position: absolute; inset: auto 22% 2% 22%; height: 1.6rem; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 38%, transparent), transparent); pointer-events: none; animation: team-shadow 6.28s ease-in-out infinite; }
 @keyframes team-shadow { 25% { transform: scale(.86); opacity: .7; } 75% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .team-logo::after { animation: none; } }
 
@@ -549,7 +559,7 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
   box-shadow: 0 10px 24px -10px var(--glow), var(--liquid-rim); text-shadow: 0 1px 2px rgb(2 6 23 / .35);
 }
 /* دکمه‌ی سفیدِ روی گالری ورودی: همان شیشه با رنگ سفید خودش */
-:root body .lab-intro .btn.btn { background: var(--liquid), rgb(255 255 255 / .82) !important; color: #1e40af; text-shadow: none; }
+:root body .lab-intro .btn.btn { background: var(--liquid), rgb(255 255 255 / .82) !important; color: var(--primary-hover); text-shadow: none; }
 .drawer a.drawer-link, .drawer summary.drawer-link { margin-block: .2rem; }
 /* دکمه‌های روشن (آیکونی، جستجو، منو، دسته‌ها): شیشه با رنگ سطح */
 :root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav) {
@@ -558,19 +568,27 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
   -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
 }
 :root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav):hover { color: var(--primary); }
-/* حرکت: شروع و پایان نرم، کمی جلو زدن و برگشتن (دنباله‌روی)، فشرده شدن هنگام فشار (آمادگی) */
-:is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)):not(.as-launch) {
-  transition: translate 3.3s var(--springy), scale 3.3s var(--springy), transform 3.3s var(--springy), filter .25s ease-out, box-shadow .35s ease-out, background-color .25s, color .25s;
+/* دکمه‌ها فقط در hover واکنش بصری دارند؛ کلیک باعث فشرده‌شدن یا کشیده‌شدن نمی‌شود. */
+:is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)) {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, filter .18s ease, opacity .18s ease;
 }
-:is(.btn, .icon-btn, .search-trigger, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top):not(.as-launch):active { scale: 1.0105 .985; transition-duration: .6s; transition-timing-function: ease-out; }
-:is(.drawer-search, .drawer-link):active { scale: 1.003 .9925; transition-duration: .6s; }
-/* بالا آمدن زیر نشانگر: بسیار کم */
-:root body :is(.btn:not(.as-launch), .to-top, .ftr nav a, .ftr-grid > div > a, .ftr .ftr-social li > :is(a, button)):hover { transform: translateY(-.35px); }
-:root body .pf-fav:hover { transform: scale(1.015); }
+:is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)):active { transform: none !important; }
+@media (hover:hover) and (pointer:fine) {
+  :root body :is(.btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr nav a, .ftr-grid > div > a, .ftr .ftr-social li > :is(a, button)):hover {
+    transform: scale(1.025);
+    filter: saturate(1.12) brightness(1.025);
+  }
+}
+/* کارت‌های محتوایی مستقل از بازخورد hover دکمه‌ها باقی می‌مانند. */
+:root body :is(.soc-card, .ab-card, .ab-nums li, .pf-open):hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+:root body .pf-open:hover .pf-media,
+:root body .pf-open:hover img { transform: none !important; box-shadow: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top) { transition: none !important; scale: none !important; }
+  :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top) { transition: none !important; }
 }
-
 /* ---------- دستیار اصفیاء ---------- */
 /* اندازه‌ی دکمه‌ی شناور با اندازه‌ی نمایشگر: حدود ۵۲ پیکسل در گوشی تا ۸۰ در نمایشگر بزرگ */
 :root { --as-size: clamp(3.25rem, 2.25rem + 4.5vmin, 5rem); }
@@ -578,7 +596,7 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as { --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .5, 1); }
 .as svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1.75rem, env(safe-area-inset-right)); bottom: max(1.75rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: var(--as-size); height: var(--as-size); padding: 0; border: 1px solid rgb(255 255 255 / .55); box-shadow: 0 12px 30px -8px rgb(2 6 23 / .4), inset 0 1.5px 1px rgb(255 255 255 / .55), inset 0 0 16px rgb(255 255 255 / .14); transform-origin: 50% 100%; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring), bot-hop 5s infinite; }
+:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1.75rem, env(safe-area-inset-right)); bottom: max(1.75rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: var(--as-size); height: var(--as-size); padding: 0; border: 1px solid rgb(255 255 255 / .55); box-shadow: 0 12px 30px -8px rgb(2 6 23 / .4), inset 0 1.5px 1px rgb(255 255 255 / .55), inset 0 0 16px rgb(255 255 255 / .14); transform-origin: 50% 100%; transition: transform .14s ease, filter .14s ease, opacity .14s ease, visibility .14s ease; animation: as-pop .18s ease-out; }
 .as-launch svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .3s, visibility .3s; }
 .as-launch .as-x { opacity: 0; transform: rotate(-90deg) scale(.4); }
 .as.is-open .as-robot { visibility: hidden; opacity: 0; transform: rotate(90deg) scale(.4); }
@@ -589,9 +607,8 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as-online { position: absolute; top: 0; right: 0; width: calc(var(--as-size) * .267); height: calc(var(--as-size) * .267); border: 2px solid #fff; border-radius: 50%; background: #2bff88; box-shadow: 0 0 9px 2px rgb(43 255 136 / .85); pointer-events: none; transition: opacity .3s, visibility .3s; }
 .as.is-open .as-online { opacity: 0; visibility: hidden; }
 .as.is-open .as-x { opacity: 1; transform: none; }
-/* همان دکمه‌ی اصلی سایت (گرادیان و برق شیشه)؛ برای جلب توجه فقط موج و پرش دارد */
-.as-launch::before, .as-launch::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.4s ease-out infinite; pointer-events: none; }
-.as-launch::after { animation-delay: 1.2s; }
+/* دکمه‌ی شناور با ورود کوتاه و ساده */
+.as-launch::before, .as-launch::after { content: none; }
 .as.is-open .as-launch { translate: none !important; scale: none !important; }
 .as.is-open .as-launch::before, .as.is-open .as-launch::after { animation: none; }
 /* هنگام لودینگ و گالری ورودی دیده نمی‌شود تا چیزی را نپوشاند */
@@ -656,62 +673,333 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 :root body .ftr-bottom { padding-inline-end: calc(var(--as-size) + 2.25rem); }
 @media print { .as { display: none; } }
 
-/* ---------- یکدست‌سازی کل سایت با صفحه‌ی اصلی: شیشه‌ی مایع مات بهینه و حرکت اختصاصی نرم ---------- */
-/* باکس‌های بزرگ همان فراست و برق شیشه‌ی کارت‌های صفحه‌ی اصلی را دارند، ولی بلور پس‌زمینه ندارند
-   تا هنگام اسکرول و حرکت پس‌زمینه‌ی ثابت دوباره رسم نشوند؛ بلور فقط برای عناصر شناور می‌ماند. */
-:root body :is(.pf-card.pf-card, .soc-card.soc-card, .sp-grid li.soc-card, .ab-card.ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card.contact-card, .ab-cta.ab-cta, .cta-band.cta-band) {
-  -webkit-backdrop-filter: none; backdrop-filter: none;
+
+/* APE: decorative CSS timelines pause offscreen or while the tab is hidden; layout and interaction remain unchanged. */
+html.ape-hidden *, html.ape-hidden *::before, html.ape-hidden *::after,
+.ape-offscreen, .ape-offscreen *, .ape-offscreen::before, .ape-offscreen::after,
+.ape-offscreen *::before, .ape-offscreen *::after {
+  animation-play-state: paused !important;
 }
-/* پنجره‌ها و کشوی کناری: همان شیشه‌ی مات، با ماتی بیشتر برای خوانایی متن روی محتوا */
-:root body :is(.search-modal, .pf-viewer, .lab-modal) {
-  background-color: color-mix(in srgb, var(--surface) 76%, transparent); background-image: var(--gloss);
-  border: 1px solid color-mix(in srgb, var(--primary) 14%, rgb(255 255 255 / .35));
+
+/* APE: slower ambient motion on constrained devices without removing the effect or changing layout. */
+:root { --ape-css-motion-factor: 1; }
+:root[data-ape-level='balanced'] { --ape-css-motion-factor: 1.2; }
+:root[data-ape-level='low'] { --ape-css-motion-factor: 1.5; }
+:root[data-ape-level='extreme'] { --ape-css-motion-factor: 2; }
+.lab-wheel { animation-duration: calc(1.6s * var(--ape-css-motion-factor)); }
+.team-logo::after { animation-duration: calc(6.28s * var(--ape-css-motion-factor)); }
+.as-launch { animation-duration: .7s, calc(5s * var(--ape-css-motion-factor)); }
+.as-launch::before, .as-launch::after { animation-duration: calc(2.4s * var(--ape-css-motion-factor)); }
+.as svg .as-eye, .as svg .as-lid, .bot-head, .bot-eyes, .bot-mouth, .bot-ears, .bot-antenna {
+  animation-duration: calc(5s * var(--ape-css-motion-factor));
+}
+
+
+/* The viewport-based mobile mode also suppresses hover when a narrow desktop window has a mouse. */
+html.mobile-lite :is(
+  .btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search,
+  .drawer-link, .drawer-sub a, .drawer-sub summary, .pf-tabs button,
+  .pf-fav, .pf-nav, .to-top, .ftr nav a, .ftr-grid > div > a,
+  .ftr-social a, .ftr-social button, .soc-card, .ab-card,
+  .ab-nums li, .pf-card, .cta-band a, .search-cats span
+):hover {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  filter: none !important;
+}
+html.mobile-lite :is(.soc-card, .ab-card, .ab-nums li, .pf-card):hover {
   box-shadow: var(--box-shadow), var(--rim);
+  border-color: var(--edge);
 }
-:root body .drawer {
-  background-color: color-mix(in srgb, var(--surface) 80%, transparent); background-image: var(--gloss);
-  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
+html.mobile-lite .pf-open:hover .pf-media,
+html.mobile-lite .pf-open:hover img { transform: none !important; box-shadow: none !important; }
+html.mobile-lite .pf-fav:hover:not([aria-pressed='true']) { color: var(--muted); }
+html.mobile-lite .drawer-link:not([aria-current]):hover { background: var(--frost); color: var(--text); }
+html.mobile-lite .drawer-sub a:hover,
+html.mobile-lite .drawer-sub summary:hover,
+html.mobile-lite .ftr nav a:hover,
+html.mobile-lite .ftr-grid > div > a:hover,
+html.mobile-lite .ftr-social a:hover { color: var(--muted); }
+html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
+
+
+/* ---------- Mobile Lite: keep content and controls, remove pointer-driven decoration ---------- */
+/* The circular loader remains visible until its progress animation completes, even though the intro is skipped. */
+html.lab-done.mobile-lite .skel-home { display: block !important; }
+html.lab-done.mobile-lite .lab { display: none !important; }
+
+/* Keep the 3D logo on mobile, but disable every pointer/touch reaction. */
+html.mobile-lite body main .team .team-logo > canvas {
+  display: block !important;
+  visibility: visible !important;
 }
-/* دکمه‌ها و برچسب‌های کوچکِ باقی‌مانده هم با همان منطق شیشه‌ی مایع صفحه‌ی اصلی */
-:root body .search-cats span { background-color: var(--frost); background-image: var(--gloss); box-shadow: var(--rim); }
-:root body .cta-band a { background-image: var(--liquid), linear-gradient(rgb(255 255 255 / .94), rgb(255 255 255 / .94)); box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .75), 0 10px 24px -12px rgb(2 6 23 / .35); }
-:root body .sp-icon { background: var(--liquid), var(--liquid-blue); box-shadow: 0 10px 24px -10px var(--glow), var(--liquid-rim); transition: transform .5s var(--springy), box-shadow .45s; }
-:root body .soc-card:hover .sp-icon { transform: translateY(-3px) scale(1.04); }
-/* درخشش بارگذاری کاور فقط وقتی دیده می‌شود که تصویر هنوز نیامده؛ زیر عکسِ آماده بی‌حرکت می‌ماند */
-.pf-media:has(img) { animation: none; }
+html.mobile-lite .team-logo::after {
+  inset-inline: 14%;
+  height: 2.1rem;
+  animation: team-shadow-mobile 6.283s ease-in-out infinite !important;
+}
+html.mobile-lite .net-glow::before,
+html.mobile-lite .net-glow::after { animation: none !important; }
+@keyframes team-shadow-mobile {
+  0%, 50%, 100% { transform: scale(1); opacity: .82; }
+  25% { transform: scale(.86, .82); opacity: .58; }
+  75% { transform: scale(1.08, 1.06); opacity: 1; }
+}
+html.mobile-lite :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: none !important; }
+html.mobile-lite .as-launch,
+html.mobile-lite .as-launch::before,
+html.mobile-lite .as-launch::after,
+html.mobile-lite .as-launch .as-robot,
+html.mobile-lite .as-launch .as-robot * { animation: none !important; }
 
-/* منطق چینشِ سربرگ و فاصله‌ی بخش‌ها، هم‌ردیف نمونه‌کارهای صفحه‌ی اصلی */
-:root body .ab-sec, :root body .sp { padding-block: clamp(3.5rem, 8vw, 6rem); }
-:root body .ab-sec h2 { font-size: clamp(1.75rem, 3.5vw, 2.4rem); }
-:root body .sp-grid li { border-radius: 1.4rem; }
-:root body .sp-head { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); text-align: start; }
-:root body .sp-label { display: flex; align-items: center; gap: .6rem; width: fit-content; margin: 0; color: var(--muted); font-size: .65rem; font-weight: 700; letter-spacing: .25em; }
-:root body .sp-label::before { content: ''; width: 1.1rem; height: 1px; background: var(--primary); }
-:root body .contact-page h1 { font-size: clamp(1.75rem, 3.5vw, 2.4rem); font-weight: 900; }
+/* Do not leave sticky hover states or scale effects after a tap on touch-first layouts. */
+@media (hover: none), (pointer: coarse) {
+  :root body :is(
+    .btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search,
+    .drawer-link, .drawer-sub a, .drawer-sub summary, .pf-tabs button,
+    .pf-fav, .pf-nav, .to-top, .ftr nav a, .ftr-grid > div > a,
+    .ftr-social a, .ftr-social button, .soc-card, .ab-card,
+    .ab-nums li, .pf-card, .cta-band a, .search-cats span
+  ):hover {
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    filter: none !important;
+  }
+  :root body :is(.soc-card, .ab-card, .ab-nums li, .pf-card):hover {
+    box-shadow: var(--box-shadow), var(--rim);
+    border-color: var(--edge);
+  }
+  .pf-open:hover .pf-media, .pf-open:hover img {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .pf-fav:hover:not([aria-pressed='true']) { color: var(--muted); }
+  .btn:hover, .to-top:hover, .cta-band a:hover { filter: none; }
+  .drawer-link:not([aria-current]):hover { background: var(--frost); color: var(--text); }
+  .drawer-sub a:hover, .drawer-sub summary:hover,
+  .ftr nav a:hover, .ftr-grid > div > a:hover,
+  .ftr-social a:hover { color: var(--muted); }
+  .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
+}
 
-/* حرکت اختصاصی و نرم برای چیزهایی که تا حالا حرکت هماهنگ نداشتند */
-.chev { transition: transform .5s var(--springy); }
-:root body .search-cats span { transition: transform .45s var(--springy), box-shadow .45s, border-color .3s, color .3s, background-color .3s; }
-:root body :is(.drawer-link, .drawer-sub a, .drawer-sub summary) { transition: background-color .35s, color .35s, transform .45s var(--springy); }
-:root body .ab-line li > * { transition: opacity .6s ease-out; }
-.drawer[open] { animation: drawer-in .45s cubic-bezier(.22, 1, .36, 1); }
-@keyframes drawer-in { from { opacity: .35; transform: translateX(var(--from, 100%)); } }
-:root body :is(.search-modal, .pf-viewer)[open] { animation: modal-in .45s cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes modal-in { from { opacity: 0; transform: translateY(1.25rem) scale(.985); } }
-.pf-frame :is(img, video) { animation: media-in .55s cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes media-in { from { opacity: 0; transform: scale(.985); } }
-/* فوکوس صفحه‌کلید هم همان بالا آمدنِ هاور را دارد تا حرکت‌ها فقط به موس محدود نباشند */
-:root body .pf-card:focus-within { transform: translateY(-6px); box-shadow: var(--box-shadow-hover), var(--rim); }
-:root body .pf-open:focus-visible .pf-media { transform: translateY(-6px); box-shadow: var(--box-shadow-hover), var(--rim); }
-:root body .pf-open:focus-visible img { transform: scale(1.06); }
-/* ظهور نرمِ هنگام اسکرول، برای باکس‌های همه‌ی صفحه‌ها با همان حس کارت‌های صفحه‌ی اصلی */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root body :is(.pf-card, .sp-grid li, .team-text, .ab-clients li, .ab-ways div, .ftr-grid > *) {
-      animation: rise linear both; animation-range: entry 0% entry 60%;
-    }
-    :root body .pf-card, :root body .sp-grid li, :root body .team-text, :root body .ab-clients li, :root body .ab-ways div, :root body .ftr-grid > * {
-      animation-timeline: view();
-    }
+/* Mobile layout safeguards: allow Persian and English labels to wrap without pushing controls off-screen. */
+@media (max-width: 639px) {
+  .team { width: calc(100% - 1rem); }
+  .team-logo { height: clamp(9rem, 28svh, 13rem); }
+  .team-text { min-width: 0; }
+  .team-text p, .team-text li { overflow-wrap: anywhere; }
+  .contact-page { padding-inline: .85rem; }
+  .contact-card { padding: 1rem; }
+  .pf-viewer { width: calc(100vw - .75rem); max-height: calc(100dvh - .75rem); }
+  .pf-stage, .pf-frame { min-width: 0; }
+  .pf-actions { flex-wrap: wrap; }
+  .pf-actions > :is(a, button) { flex: 1 1 8rem; min-width: 0; }
+  .ftr-grid > * { min-width: 0; }
+  .ftr .contacts dd { overflow-wrap: anywhere; }
+  .ab-actions { flex-wrap: wrap; }
+  .ab-actions > * { min-width: 0; }
+}
+@media (max-width: 360px) {
+  .hdr .wrap { padding-inline: .5rem; }
+  .hdr-row { gap: .2rem; }
+  .hdr-brand, .hdr-actions { gap: .1rem; }
+  .logo-img { height: 1.85rem; }
+  .logo-text b { font-size: 1.05rem; }
+  .logo-text small { font-size: .48rem; }
+  .hdr-actions .icon-btn { width: 2.2rem; height: 2.2rem; }
+  .pf-grid { gap: .85rem .55rem; }
+  :root body .pf-card .pf-title { font-size: .74rem; padding-inline-end: 2.4rem; }
+  :root body .pf-card .pf-fav { width: 2.2rem; height: 2.2rem; }
+  .pf-viewer { padding: .55rem; }
+  .pf-stage { grid-template-columns: 1.75rem minmax(0, 1fr) 1.75rem; gap: .25rem; }
+  .pf-nav { width: 1.75rem; height: 1.75rem; }
+}
+
+/* The viewport-based mobile mode also suppresses hover when a narrow desktop window has a mouse. */
+html.mobile-lite :is(
+  .btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search,
+  .drawer-link, .drawer-sub a, .drawer-sub summary, .pf-tabs button,
+  .pf-fav, .pf-nav, .to-top, .ftr nav a, .ftr-grid > div > a,
+  .ftr-social a, .ftr-social button, .soc-card, .ab-card,
+  .ab-nums li, .pf-card, .cta-band a, .search-cats span
+):hover {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  filter: none !important;
+}
+html.mobile-lite :is(.soc-card, .ab-card, .ab-nums li, .pf-card):hover {
+  box-shadow: var(--box-shadow), var(--rim);
+  border-color: var(--edge);
+}
+html.mobile-lite .pf-open:hover .pf-media,
+html.mobile-lite .pf-open:hover img { transform: none !important; box-shadow: none !important; }
+html.mobile-lite .pf-fav:hover:not([aria-pressed='true']) { color: var(--muted); }
+html.mobile-lite .drawer-link:not([aria-current]):hover { background: var(--frost); color: var(--text); }
+html.mobile-lite .drawer-sub a:hover,
+html.mobile-lite .drawer-sub summary:hover,
+html.mobile-lite .ftr nav a:hover,
+html.mobile-lite .ftr-grid > div > a:hover,
+html.mobile-lite .ftr-social a:hover { color: var(--muted); }
+html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
+
+
+/* Mobile Lite: larger 3D brand mark with a fixed footprint and a synchronized soft shadow. */
+@media (max-width: 767px) {
+  html.mobile-lite .team {
+    width: calc(100% - var(--mobile-safe-gutter) - var(--mobile-safe-gutter));
+    margin-inline: auto;
+    gap: .75rem;
+  }
+  html.mobile-lite .team-logo {
+    width: min(100%, 30rem);
+    height: clamp(17rem, 42svh, 22rem);
+    margin-inline: auto;
   }
 }
+
+
+/* ---------- حاشیه‌ی امن یکپارچه در نسخه‌ی موبایل ---------- */
+@media (max-width: 767px) {
+  :root {
+    --mobile-safe-gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    --as-size: clamp(3.75rem, 3.5rem + 1vw, 4rem);
+  }
+  .wrap { padding-inline: var(--mobile-safe-gutter); }
+  .team { width: calc(100% - var(--mobile-safe-gutter) - var(--mobile-safe-gutter)); margin-inline: auto; }
+  .team-logo { width: min(100%, 30rem); }
+  .contact-page { padding-inline: var(--mobile-safe-gutter); }
+  .search-modal,
+  .pf-viewer { width: calc(100vw - var(--mobile-safe-gutter) - var(--mobile-safe-gutter)); }
+  .lab-modal { inset-inline: var(--mobile-safe-gutter); }
+  .drawer-head, .drawer-body, .drawer-foot { padding-inline: var(--mobile-safe-gutter); }
+  :root body .as-launch {
+    inset-inline-end: var(--mobile-safe-gutter);
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 360px) {
+  .hdr .wrap { padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+}
+/* Mobile Lite keeps the floating assistant at its intended touch target after the intro is skipped. */
+html.mobile-lite body .as:not(.is-open) .as-launch {
+  width: max(60px, var(--as-size));
+  height: max(60px, var(--as-size));
+  opacity: 1;
+  visibility: visible;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+}
+
+/* ---------- Matte glass: retain the existing palette and geometry; remove liquid/gloss effects ---------- */
+:root {
+  --frost: var(--surface);
+  --frost-blur: none;
+  --gloss: none;
+  --rim: 0 0 0 transparent;
+  --liquid: none;
+  --liquid-rim: 0 0 0 transparent;
+}
+:root[data-theme='dark'] {
+  --frost: var(--surface);
+  --gloss: none;
+  --rim: 0 0 0 transparent;
+}
+
+/* Solid matte surfaces in place of translucent, blurred glass. */
+:root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card, .ab-cta, .pf-fav, .pf-tabs button:not([aria-pressed='true']), .btn-ghost, .pf-card) {
+  background-color: var(--surface);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--box-shadow);
+}
+:root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card, .ab-cta, .pf-fav, .pf-tabs button:not([aria-pressed='true']), .btn-ghost, .pf-card) {
+  border-color: var(--border);
+}
+:root body :is(.soc-card, .ab-card, .ab-nums li):hover,
+:root body .pf-fav:hover,
+:root body .pf-card:hover {
+  box-shadow: var(--box-shadow-hover);
+}
+
+/* Header and controls keep their original dimensions, radius and placement. */
+:root body .hdr {
+  background-color: var(--surface);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: var(--border);
+  box-shadow: 0 8px 24px -18px var(--shadow);
+}
+:root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav) {
+  background-color: var(--surface);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root body .btn-ghost,
+:root body .btn-ghost:hover {
+  background: var(--surface);
+  box-shadow: none;
+}
+:root body :is(.btn:not(.btn-ghost), .to-top, .pf-tabs button[aria-pressed='true'], .drawer-link[aria-current], .ftr .ftr-social li > :is(a, button)) {
+  background: var(--grad) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 8px 20px -12px var(--glow);
+  text-shadow: none;
+}
+
+/* Keep the CTA's blue identity without translucent highlights or inset shine. */
+:root body .cta-band {
+  background: var(--grad);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 12px 28px -18px var(--glow);
+}
+:root body .cta-icon {
+  background: rgb(255 255 255 / .14);
+  box-shadow: none;
+}
+:root body .pf-media::after { background: none; box-shadow: none; }
+:root body .pf-play {
+  background: rgb(2 6 23 / .68);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root body .lab-skip {
+  background: var(--surface);
+  background-image: none;
+  border-color: var(--border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--box-shadow);
+}
+:root body .lab-hint {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root body .as-launch {
+  box-shadow: 0 10px 24px -12px var(--glow);
+}
+dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+
+/* Unified button feedback: hover only, never compress on press. */
+@media (hover:hover) and (pointer:fine) {
+  :root body button:not(.as-launch):not(:disabled):hover,
+  :root body a.btn:hover {
+    transform: scale(1.025);
+    filter: saturate(1.1) brightness(1.025);
+  }
+}
+:root body button:not(.as-launch):active,
+:root body a.btn:active { transform: none !important; }

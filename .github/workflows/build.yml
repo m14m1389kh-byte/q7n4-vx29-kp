@@ -1,0 +1,63 @@
+name: Build validation
+
+on:
+  push:
+    branches:
+      - main
+      - "security/**"
+      - "hosting/**"
+      - "performance/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build static site for GitHub Pages
+        env:
+          BASE_PATH: /q7n4-vx29-kp/
+        run: npm run build
+      - name: Verify generated service worker and cache policy
+        run: node scripts/service-worker-smoke.mjs
+      - name: Verify generated SEO metadata and crawl files
+        run: node scripts/seo-smoke.mjs
+      - name: Verify generated internal links
+        run: node scripts/internal-links-smoke.mjs
+      - name: Set up Chrome for responsive smoke tests
+        uses: browser-actions/setup-chrome@v1
+      - name: Install temporary Playwright runner
+        run: npm install --no-save --package-lock=false playwright
+      - name: Verify mobile layouts and preserved touch interactions
+        env:
+          BASE_PATH: /q7n4-vx29-kp/
+        run: |
+          export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
+          test -n "$CHROME_PATH"
+          test -x "$CHROME_PATH"
+          node scripts/mobile-layout-smoke.mjs
+      - name: Upload mobile layout screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-layout-review
+          path: artifacts/mobile-layout-review/

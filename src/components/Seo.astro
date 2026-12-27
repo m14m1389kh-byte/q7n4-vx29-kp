@@ -9,7 +9,7 @@ import { brand, pages, socialUrls } from '../utils/seo';
 interface Props { lang: Lang; page: string; title: string; description: string; path: string; index: boolean; image?: string; work?: boolean }
 const { lang, page, title, description, path, index, image, work } = Astro.props;
 
-// آدرس‌های کامل فقط وقتی دامنه ثبت شده باشد (data/site.json → url یا متغیر SITE_URL)
+// آدرس‌های کامل فقط بر اساس دامنه‌ی اصلی ثبت‌شده در data/site.json ساخته می‌شوند
 const origin = Astro.site;
 const abs = (p: string) => (origin ? new URL(p, origin).href : '');
 const canonical = abs(url(lang, path));
@@ -32,9 +32,9 @@ if (origin && index) {
     },
     { '@type': 'WebSite', '@id': website, url: abs(url('fa')), name: brand('fa'), alternateName: brand('en'), inLanguage: ['fa', 'en'], publisher: { '@id': org } },
     {
-      '@type': page === 'about' ? 'AboutPage' : page === 'contact' ? 'ContactPage' : page === 'works' && !work ? 'CollectionPage' : 'WebPage',
+      '@type': page === 'about' ? 'AboutPage' : page === 'contact' || page === 'order' ? 'ContactPage' : page === 'works' && !work ? 'CollectionPage' : 'WebPage',
       '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: lang, isPartOf: { '@id': website },
-      primaryImageOfPage: { '@type': 'ImageObject', url: share },
+      primaryImageOfPage: { '@type': 'ImageObject', url: share, name: title, caption: description },
     },
   );
   if (path) {
@@ -48,7 +48,7 @@ if (origin && index) {
   if (work) {
     graph.push({
       '@type': 'CreativeWork', name: title.split(' | ')[0], description, url: canonical, inLanguage: lang, creator: { '@id': org },
-      ...(image && { image: { '@type': 'ImageObject', contentUrl: share } }),
+      ...(image && { image: { '@type': 'ImageObject', contentUrl: share, name: title, caption: description } }),
     });
   }
 }
@@ -74,7 +74,8 @@ if (origin && index) {
 {share && (
   <Fragment>
     <meta property="og:image" content={share} />
-    <meta property="og:image:alt" content={brand(lang)} />
+    <meta property="og:image:alt" content={work ? title : brand(lang)} />
+    <meta name="twitter:image:alt" content={work ? title : brand(lang)} />
     <meta name="twitter:image" content={share} />
   </Fragment>
 )}

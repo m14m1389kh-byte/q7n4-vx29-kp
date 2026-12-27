@@ -1,3 +1,5 @@
+import { resolvePortfolioSize } from '../utils/portfolio-filter.js';
+
 const root = document.querySelector<HTMLElement>('[data-pf]')!;
 const mode = root.dataset.pf!;
 const all = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
@@ -33,9 +35,9 @@ let category = mode === 'home' ? groups[0].dataset.group! : mode === 'works' ? k
 let size = ['vertical', 'horizontal'].includes(params.get('tag') ?? '') && mode === 'works' ? params.get('tag')! : '';
 
 function filter() {
-  // دسته‌های ویدیویی همیشه یک سایز انتخاب‌شده دارند؛ پیش‌فرض عمودی
+  // در صفحه اصلی هر دو جهت ویدیو دیده می‌شوند؛ صفحه همه آثار به‌صورت پیش‌فرض عمودی می‌ماند.
+  size = resolvePortfolioSize(mode, category, size);
   const sized = category !== '' && category !== 'poster';
-  size = sized ? size || 'vertical' : '';
   groups.forEach((g) => {
     let visible = 0;
     g.querySelectorAll<HTMLElement>('.pf-section').forEach((s) => {
@@ -63,6 +65,13 @@ cards.forEach((card) => card.querySelector('.pf-fav')!.addEventListener('click',
   favorites = read();
   favorites = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
   try { localStorage.setItem(KEY, JSON.stringify(favorites)); } catch {}
+  let customerAuth: Record<string,string> = {}; try { const token = sessionStorage.getItem('asfiyae-customer-session'); if (token) customerAuth = { authorization: 'Bearer ' + token }; } catch {}
+  fetch('https://asfiyae-admin-api.m14m1389kh.workers.dev/api/customer/favorites', {
+    method: 'POST', credentials: 'omit', cache: 'no-store',
+    headers: { 'content-type': 'application/json', ...customerAuth },
+    body: JSON.stringify({ slug: id, enabled: favorites.includes(id) }),
+  }).catch(() => {});
+  document.dispatchEvent(new CustomEvent('asfiyae:favorites-updated'));
   paint();
   if (mode === 'favorites') filter();
 }));
@@ -84,8 +93,21 @@ function show(i: number) {
   one('.pf-text').textContent = text!;
   frame.className = `pf-frame pf-${shape}`;
   let el: HTMLElement;
-  if (media && video && /\.(mp4|webm|ogv|mov)$/i.test(media)) {
+  if (media && video && /\.(mp4|webm|ogv|mov)(\?.*)?$/i.test(media)) {
     el = Object.assign(document.createElement('video'), { src: media, poster: cover, controls: true, playsInline: true, preload: 'metadata' });
+  } else if (media && video) {
+    const parsed = new URL(media);
+    const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
+      ? (parsed.pathname.match(/^\/v\/([A-Za-z0-9]+)/) || parsed.pathname.match(/^\/video\/video\/embed\/videohash\/([A-Za-z0-9]+)/))
+      : null;
+    if (!match) throw new Error('Unsupported video provider URL');
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://www.aparat.com/video/video/embed/videohash/' + match[1] + '/vt/frame';
+    iframe.title = title || 'Aparat video';
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    el = iframe;
   } else if (media) {
     el = Object.assign(document.createElement('img'), { src: media, alt: title });
   } else {

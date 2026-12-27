@@ -3,30 +3,53 @@ import site from '../../data/site.json';
 import categories from '../../data/categories.json';
 import Icon from './Icon.astro';
 import projects from '../../data/projects.json';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { asset, ui, url, type Lang } from '../utils/i18n';
 
 const { lang } = Astro.props as { lang: Lang };
 const t = ui[lang];
-const pick = (v: any) => v?.[lang] ?? v ?? '';
+const pick = (v: any) => v?.[lang] || v?.fa || v?.en || v || '';
+const realProjects = (projects as any[]).filter((p) =>
+  p.cover &&
+  p.isSample !== true &&
+  p.sample !== true &&
+  p.status !== 'sample'
+);
+// A content-derived version prevents a replaced cover at the same path from
+// being served from the browser, CDN, or service-worker cache.
+const galleryHash = createHash('sha256');
+for (const project of realProjects) {
+  galleryHash.update(JSON.stringify(project));
+  const relativeCover = String(project.cover).replace(/^\/+/, '');
+  const coverPath = resolve(process.cwd(), 'public', relativeCover);
+  if (existsSync(coverPath)) galleryHash.update(readFileSync(coverPath));
+}
+const galleryVersion = galleryHash.digest('hex').slice(0, 16);
 const subs = categories.flatMap((c) =>
   c.children.length ? c.children.map((s) => ({ label: c.title[lang], parent: s.title[lang] })) : [{ label: c.title[lang], parent: '' }],
 );
 
 // آثار واقعی از projects.json؛ تا وقتی اثری ثبت نشده، کارت‌های جایگزین با نام دسته‌ها نمایش داده می‌شود
-const works = (projects as any[])
-  .filter((p) => p.cover)
-  .map((p) => ({
+const works = realProjects.map((p) => {
+  const id = String(p.slug ?? p.id);
+  return {
+    id,
     title: pick(p.title),
     meta: categories.find((c) => c.id === p.category)?.title[lang] ?? '',
     text: pick(p.description),
-    image: asset(p.cover),
-    href: `${url(lang, 'works/')}#work-${p.slug}`,
-  }));
+    image: `${asset(p.cover)}?v=${galleryVersion}`,
+    media: p.videoUrl ?? '',
+    video: p.category !== 'poster',
+    href: `${url(lang, 'works/')}#work-${encodeURIComponent(id)}`,
+  };
+});
 const items = works.length
   ? works
-  : subs.map((s) => ({ title: s.label, meta: s.parent, text: t.placeholderText, image: '', href: url(lang, 'works/') }));
+  : subs.map((s) => ({ id: '', title: s.label, meta: s.parent, text: t.placeholderText, image: '', media: '', video: false, href: url(lang, 'works/') }));
 ---
-<section class="lab" data-lab data-placeholder={works.length ? '' : t.placeholder} aria-labelledby="lab-title">
+<section class="lab" data-lab data-version={galleryVersion} data-placeholder={works.length ? '' : t.placeholder} aria-labelledby="lab-title">
   <div class="lab-stage">
     <canvas class="lab-canvas" aria-hidden="true"></canvas>
     <ul class="lab-fallback">
@@ -48,7 +71,7 @@ const items = works.length
 <dialog class="lab-modal" id="lab-modal" aria-labelledby="lab-modal-title">
   <button type="button" class="icon-btn boxed" data-lab-close aria-label={t.close}><Icon name="close" /></button>
   <div class="lab-modal-body">
-    <img alt="" />
+    <div class="lab-modal-media"><img alt="" /><div class="lab-modal-video"></div></div>
     <p class="lab-modal-meta"></p>
     <h2 id="lab-modal-title"></h2>
     <p class="lab-modal-text"></p>
@@ -56,6 +79,33 @@ const items = works.length
   </div>
 </dialog>
 
+<style>
+  .lab-modal-media { width:100%; }
+  .lab-modal-media img, .lab-modal-media iframe { display:block; width:100%; max-height:65vh; aspect-ratio:16/9; object-fit:contain; border:0; border-radius:12px; }
+  .lab-modal-video:empty { display:none; }
+</style>
+
 <script>
-  if (!document.documentElement.classList.contains('lab-done')) import('../scripts/lab');
+  const root = document.documentElement;
+
+  const schedule = () => {
+    if (root.classList.contains('lab-done') || root.classList.contains('no-webgl')) return;
+    const load = () => {
+      if (!root.classList.contains('lab-done') && !root.classList.contains('no-webgl')) {
+        void import('../scripts/lab');
+      }
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(load, { timeout: 1500 });
+    } else {
+      window.setTimeout(load, 150);
+    }
+  };
+
+  // Start after the initial network load, not after the intro is skipped:
+  // the gallery controller itself is responsible for completing that intro.
+  if (!root.classList.contains('no-webgl')) {
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+  }
 </script>

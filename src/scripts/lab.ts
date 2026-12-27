@@ -1,25 +1,79 @@
+import { getPerformanceProfile, type APELevel, type APEProfile } from '../utils/adaptive-performance';
 import {
   CanvasTexture, DoubleSide, Group, LinearFilter, Mesh, PerspectiveCamera, PlaneGeometry,
   Raycaster, Scene, ShaderMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, WebGLRenderer,
 } from 'three';
 
-type Item = { title: string; meta: string; text: string; image: string; href: string };
+type Item = { id?: string; title: string; meta: string; text: string; image: string; media?: string; video?: boolean; href: string };
 
 const section = document.querySelector<HTMLElement>('[data-lab]')!;
 const stage = section.querySelector<HTMLElement>('.lab-stage')!;
 const canvas = section.querySelector<HTMLCanvasElement>('.lab-canvas')!;
 const items: Item[] = JSON.parse(section.querySelector('.lab-data')!.textContent!);
+let gallerySeed = 2166136261;
+for (const char of (section.dataset.version || items.map((item) => item.id || item.image).join('|'))) {
+  gallerySeed = Math.imul(gallerySeed ^ char.charCodeAt(0), 16777619);
+}
+const galleryRandom = () => {
+  gallerySeed += 0x6D2B79F5;
+  let value = gallerySeed;
+  value = Math.imul(value ^ (value >>> 15), value | 1);
+  value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+  return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+};
+// Stable within one published build; any project text, record, or cover change
+// changes the build seed and reshuffles the complete live project set.
+for (let i = items.length - 1; i > 0; i--) {
+  const j = Math.floor(galleryRandom() * (i + 1));
+  [items[i], items[j]] = [items[j], items[i]];
+}
+const fallback = section.querySelector('.lab-fallback')!;
+fallback.replaceChildren(...items.map((item, i) => {
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.labItem = String(i);
+  const title = document.createElement('b');
+  title.textContent = item.title;
+  const meta = document.createElement('small');
+  meta.textContent = item.meta;
+  button.append(title, meta);
+  li.append(button);
+  return li;
+}));
 const modal = document.querySelector<HTMLDialogElement>('#lab-modal')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hoverPointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+let apeProfile: APEProfile = getPerformanceProfile((document.documentElement.dataset.apeLevel as APELevel) || 'balanced');
 // تصویر کارت‌های جایگزین؛ خروجی JPEG فقط هنگام باز شدن پنجره ساخته می‌شود چون گران است
 const previews: HTMLCanvasElement[] = [];
 
 function openItem(i: number) {
   const item = items[i];
   const img = modal.querySelector('img')!;
+  const videoHost = modal.querySelector<HTMLElement>('.lab-modal-video')!;
+  videoHost.replaceChildren();
+  img.hidden = !!item.video && !!item.media;
   img.src = item.image || previews[i]?.toDataURL('image/jpeg', 0.85) || '';
-  img.hidden = !img.getAttribute('src');
+  img.hidden = img.hidden || !img.getAttribute('src');
   img.alt = item.title;
+  if (item.video && item.media) {
+    try {
+      const parsed = new URL(item.media);
+      const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
+        ? (parsed.pathname.match(/^\/v\/([A-Za-z0-9]+)/) || parsed.pathname.match(/^\/video\/video\/embed\/videohash\/([A-Za-z0-9]+)/))
+        : null;
+      if (match) {
+        const iframe = document.createElement('iframe');
+        iframe.src = 'https://www.aparat.com/video/video/embed/videohash/' + match[1] + '/vt/frame?autoplay=1';
+        iframe.title = item.title;
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        videoHost.append(iframe);
+      }
+    } catch {}
+  }
   modal.querySelector('h2')!.textContent = item.title;
   modal.querySelector('.lab-modal-meta')!.textContent = item.meta;
   modal.querySelector('.lab-modal-text')!.textContent = item.text;
@@ -28,6 +82,7 @@ function openItem(i: number) {
 }
 modal.querySelector('[data-lab-close]')!.addEventListener('click', () => modal.close());
 modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+modal.addEventListener('close', () => modal.querySelector('.lab-modal-video')!.replaceChildren());
 section.querySelectorAll<HTMLElement>('[data-lab-item]').forEach((b) =>
   b.addEventListener('click', () => openItem(Number(b.dataset.labItem))),
 );
@@ -103,7 +158,10 @@ for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, h
 addEventListener('touchstart', () => { touching = true; halt(); }, listen);
 for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => { touching = false; settle(700); }, listen);
 function chrome() {
-  if (root.classList.contains('lab-done')) return;
+  if (root.classList.contains('lab-done')) {
+    root.classList.remove('intro');
+    return;
+  }
   const p = progress();
   const ui = 1 - clamp((p - 0.58) / 0.14);
   const cards = String(1 - clamp((p - 0.88) / 0.1));
@@ -179,7 +237,7 @@ const fragment = /* glsl */ `
 
 async function init() {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, apeProfile.maxDpr));
   await Promise.all([800, 400].map((w) => document.fonts.load(`${w} 54px Peyda`, 'آ A'))).catch(() => {});
   if (root.classList.contains('lab-done')) return renderer.dispose();
 
@@ -210,7 +268,7 @@ async function init() {
       material.uniforms.uImage.value = img.width / img.height;
       material.uniforms.uMap.value = texture;
     };
-    if (item.image) loader.load(item.image, ready);
+    if (item.image) loader.load(item.image, ready, undefined, () => ready(placeholder(item, i)));
     else ready(placeholder(item, i));
     return material;
   });
@@ -258,6 +316,7 @@ async function init() {
   resize();
 
   let spin = 0, velocity = 0, shown = progress(), last = performance.now(), lastScroll = scrollY;
+  let frameInterval = 1000 / apeProfile.maxFps, lastDraw = 0, lastHoverAt = 0;
   let drag: { x: number; y: number; px: number; moved: boolean } | null = null;
   const pointer = new Vector2();
   const ray = new Raycaster();
@@ -296,7 +355,10 @@ async function init() {
       velocity = (e.clientX - drag.px) * 0.004;
       spin += velocity;
       drag.px = e.clientX;
-    } else canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
+    } else if (hoverPointer && performance.now() - lastHoverAt >= 1000 / apeProfile.pointerHz) {
+      lastHoverAt = performance.now();
+      canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
+    }
   });
   canvas.addEventListener('pointerup', (e) => {
     const mesh = drag && !drag.moved ? hit(e) : undefined;
@@ -306,6 +368,8 @@ async function init() {
   ['pointercancel', 'pointerleave'].forEach((n) => canvas.addEventListener(n, () => (drag = null)));
 
   function frame(now: number) {
+    if (now - lastDraw < frameInterval) return;
+    lastDraw = now;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     // سقف دارد تا پس از یک مکث کوتاه مرورگر، استوانه ناگهان نچرخد
@@ -313,7 +377,7 @@ async function init() {
     lastScroll = scrollY;
     if (!reduced) velocity += scrolled * 0.00012;
     velocity *= Math.pow(0.04, dt);
-    if (!drag && !modal.open) spin += (reduced ? 0 : 0.09 * dt) + velocity * dt * 8;
+    if (!drag && !modal.open) spin += (reduced ? 0 : 0.09 * dt * apeProfile.motionScale) + velocity * dt * 8;
     const at = progress(); // یک بار خوانده می‌شود
     shown += (at - shown) * (reduced ? 1 : 1 - Math.pow(0.0006, dt));
     const turn = reduced ? 0 : clamp(shown / 0.7);
@@ -325,9 +389,9 @@ async function init() {
     for (const m of meshes) {
       const u = m.userData;
       m.rotation.y = u.angle + around * (u.speed - 1);
-      m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28);
+      m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28 * apeProfile.motionScale);
     }
-    bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5));
+    bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5 * apeProfile.motionScale));
     if (at < 0.985) renderer.render(scene, camera);
   }
   // پشت صفحه‌ی لودینگ چیزی دیده نمی‌شود؛ تا برداشته شدنش حلقه‌ی رندر اجرا نمی‌شود
@@ -335,8 +399,16 @@ async function init() {
   const run = () => {
     last = performance.now();
     lastScroll = scrollY;
-    renderer.setAnimationLoop(onScreen && !root.classList.contains('loading') ? frame : null);
+    renderer.setAnimationLoop(onScreen && !document.hidden && !root.classList.contains('loading') ? frame : null);
   };
+  window.addEventListener('ape:profilechange', (event) => {
+    apeProfile = (event as CustomEvent<APEProfile>).detail;
+    frameInterval = 1000 / apeProfile.maxFps;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, apeProfile.maxDpr));
+    resize();
+    run();
+  });
+  document.addEventListener('visibilitychange', run);
   const viewWatch = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     run();
@@ -366,4 +438,7 @@ async function init() {
   };
 }
 
-init().catch(() => section.classList.add('no-webgl'));
+init().catch(() => {
+  document.documentElement.classList.add('no-webgl');
+  section.classList.add('no-webgl');
+});
