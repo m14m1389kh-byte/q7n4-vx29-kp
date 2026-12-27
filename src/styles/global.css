@@ -1019,12 +1019,3 @@ html.mobile-lite :is(.pf-card, .sp-grid li, .team-text, .ab-clients li, .ab-ways
    --frost تاریک در تعریف توکن‌ها ۸۰٪ شده؛ این‌جا سطوحی که درصد ثابت دارند هم در تاریک ۸۰٪ می‌شوند. */
 :root[data-theme='dark'] body .hdr { background-color: color-mix(in srgb, var(--surface) 80%, transparent); }
 :root[data-theme='dark'] body :is(.search-modal, .pf-viewer, .lab-modal) { background-color: color-mix(in srgb, var(--surface) 80%, transparent); }
-
-/* Theme-aware glass frame for the rotating home gallery. */
-.lab-stage::after{content:"";position:absolute;z-index:3;pointer-events:none;left:50%;top:48%;width:min(48vw,560px);height:min(58vh,620px);transform:translate(-50%,-50%) skewY(-4deg) rotate(-1deg);border:1px solid color-mix(in srgb,var(--primary) 30%,transparent);border-radius:clamp(14px,2vw,26px);background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 17%,transparent),color-mix(in srgb,var(--surface) 5%,transparent));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 22%,transparent),0 18px 55px color-mix(in srgb,var(--primary) 9%,transparent);backdrop-filter:blur(2px);opacity:.62;transition:opacity .45s,border-color .45s}
-.lab.is-done .lab-stage::after{opacity:.42}.lab.ui-gone .lab-stage::after{opacity:0}
-.soc-card{transition:transform .4s,border-color .4s,box-shadow .4s}.sp-icon{transition:transform .55s cubic-bezier(.2,.8,.2,1),filter .55s}.sp-icon svg{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
-.soc-card:hover .sp-icon{transform:translateY(-4px) scale(1.08);filter:drop-shadow(0 8px 12px color-mix(in srgb,var(--primary) 24%,transparent))}
-.soc-card:hover .ic-eitaa svg{transform:rotate(-12deg) scale(1.08)}.soc-card:hover .ic-aparat svg{transform:rotate(90deg) scale(1.08)}.soc-card:hover .ic-rubika svg{transform:rotate(60deg) scale(1.08)}.soc-card:hover .ic-bale svg{transform:scale(1.12)}
-@media(prefers-reduced-motion:reduce){.sp-icon,.sp-icon svg,.soc-card{transition:none!important}.soc-card:hover .sp-icon,.soc-card:hover .sp-icon svg{transform:none!important}}
-@media(max-width:700px){.lab-stage::after{width:min(76vw,420px);height:min(52vh,520px);opacity:.42}}
