@@ -1,6 +1,6 @@
 import { getPerformanceProfile, type APELevel, type APEProfile } from '../utils/adaptive-performance';
 import {
-  CanvasTexture, DoubleSide, Group, LinearFilter, Mesh, PerspectiveCamera, PlaneGeometry,
+  CanvasTexture, Color, DoubleSide, Group, LinearFilter, Mesh, PerspectiveCamera, PlaneGeometry,
   Raycaster, Scene, ShaderMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, WebGLRenderer,
 } from 'three';
 
@@ -273,6 +273,38 @@ async function init() {
     return material;
   });
 
+  // کادر شیشه‌ای ظریف دور هر کارت: کمی بزرگ‌تر و پشت کارت، با رنگ هماهنگ تم سایت
+  const frameFragment = /* glsl */ `
+    uniform vec3 uColor;
+    uniform float uAspect;
+    varying vec2 vUv;
+    varying float vDist;
+    void main() {
+      vec2 d = min(vUv, 1.0 - vUv);
+      float dist = min(d.x * uAspect, d.y);
+      vec2 q = abs((vUv - 0.5) * vec2(uAspect, 1.0)) - vec2(uAspect, 1.0) * 0.5 + 0.05;
+      float corner = 1.0 - smoothstep(-0.004, 0.004, length(max(q, 0.0)) - 0.05);
+      float rim = 1.0 - smoothstep(0.0, 0.05, dist);
+      float gloss = smoothstep(0.55, 0.0, abs(vUv.x + vUv.y - 1.15)) * 0.10;
+      float alpha = corner * smoothstep(0.4, 2.6, vDist) * (0.13 + rim * 0.34 + gloss);
+      if (alpha < 0.01) discard;
+      gl_FragColor = vec4(uColor, alpha);
+      #include <colorspace_fragment>
+    }
+  `;
+  const frameGeometry = new PlaneGeometry(width * 1.055, height * 1.055, 20, 1);
+  const frameMaterial = new ShaderMaterial({
+    vertexShader: vertex, fragmentShader: frameFragment, transparent: true, depthWrite: false, side: DoubleSide,
+    uniforms: {
+      uRadius: { value: RADIUS - 0.05 }, uBend: bend,
+      uColor: { value: new Color('#6ea3f2') },
+      uAspect: { value: width / height },
+    },
+  });
+  const frameTheme = () => frameMaterial.uniforms.uColor.value.set(root.dataset.theme === 'dark' ? '#a9c6f5' : '#6ea3f2');
+  frameTheme();
+  new MutationObserver(frameTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
   const meshes: Mesh[] = [];
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
@@ -294,6 +326,14 @@ async function init() {
         speed: [1, 0.72, 1.28, 0.86, 1.18, 0.64, 1.08][row % 7],
         phase: random(39.425) * Math.PI * 2,
       };
+      const frame = new Mesh(frameGeometry, frameMaterial);
+      frame.rotation.y = mesh.rotation.y;
+      frame.position.y = mesh.position.y;
+      frame.scale.copy(mesh.scale);
+      frame.frustumCulled = false;
+      frame.renderOrder = -1;
+      mesh.userData.frame = frame;
+      drum.add(frame);
       meshes.push(mesh);
       drum.add(mesh);
     }
@@ -316,6 +356,15 @@ async function init() {
   resize();
 
   let spin = 0, velocity = 0, shown = progress(), last = performance.now(), lastScroll = scrollY;
+  // ادامه‌ی چرخش پس از تغییر زبان: زاویه‌ی استوانه ذخیره و در صفحه‌ی مقصد از همان‌جا ادامه می‌یابد
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('asfiyae:labstate') || 'null');
+    if (saved && root.dataset.langNav === 'resume' && Date.now() - saved.t < 30000 && Number.isFinite(saved.spin)) spin = saved.spin;
+    sessionStorage.removeItem('asfiyae:labstate');
+  } catch {}
+  addEventListener('pagehide', () => {
+    try { sessionStorage.setItem('asfiyae:labstate', JSON.stringify({ spin, t: Date.now() })); } catch {}
+  });
   let frameInterval = 1000 / apeProfile.maxFps, lastDraw = 0, lastHoverAt = 0;
   let drag: { x: number; y: number; px: number; moved: boolean } | null = null;
   const pointer = new Vector2();
@@ -390,6 +439,8 @@ async function init() {
       const u = m.userData;
       m.rotation.y = u.angle + around * (u.speed - 1);
       m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28 * apeProfile.motionScale);
+      const f = u.frame as Mesh | undefined;
+      if (f) { f.rotation.y = m.rotation.y; f.position.y = m.position.y; }
     }
     bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5 * apeProfile.motionScale));
     if (at < 0.985) renderer.render(scene, camera);
@@ -430,6 +481,8 @@ async function init() {
     renderer.setAnimationLoop(null);
     materials.forEach((m) => { m.uniforms.uMap.value?.dispose(); m.dispose(); });
     geometry.dispose();
+    frameGeometry.dispose();
+    frameMaterial.dispose();
     drum.clear();
     meshes.length = 0;
     previews.length = 0;

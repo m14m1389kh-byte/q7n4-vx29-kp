@@ -2,15 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import social from '../../../data/social-links.json';
 import { icons } from '../../utils/social-icons';
-import { langs, ui, url, type Lang } from '../../utils/i18n';
+import { asset, langs, ui, url, type Lang } from '../../utils/i18n';
 
 export const getStaticPaths = () => langs.map((lang) => ({ params: { lang } }));
 const lang = Astro.params.lang as Lang;
 const fa = lang === 'fa';
 const about: Record<string, Record<Lang, string>> = {
   eitaa: { fa: 'خبرها و کارهای تازه‌ی گروه در کانال ایتا.', en: 'News and new work on our Eitaa channel.' },
-  telegram: { fa: 'ویدیوها و پوسترها در کانال تلگرام.', en: 'Videos and posters on our Telegram channel.' },
-  instagram: { fa: 'گزیده‌ی تصویرها و ریلزها در اینستاگرام.', en: 'Selected images and reels on Instagram.' },
+  bale: { fa: 'کانال گروه در پیام‌رسان بله.', en: 'Our channel on Bale.' },
   rubika: { fa: 'دنبال کردن گروه در روبیکا.', en: 'Follow us on Rubika.' },
   aparat: { fa: 'تماشای ویدیوهای گروه در آپارات.', en: 'Watch our videos on Aparat.' },
 };
@@ -26,7 +25,7 @@ const about: Record<string, Record<Lang, string>> = {
       <ul class="sp-grid">
         {social.map((s) => (
           <li class="soc-card">
-            <span class={`sp-icon ic-${s.id}`}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} /></span>
+            <span class={`sp-icon ic-${s.id}`}>{s.icon ? <img src={asset(`/media/social/${s.icon}`)} alt="" loading="lazy" /> : <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} />}</span>
             <h2>{s.title[lang]}</h2>
             <p>{about[s.id]?.[lang]}</p>
             {s.url

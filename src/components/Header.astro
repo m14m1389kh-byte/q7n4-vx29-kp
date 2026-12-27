@@ -39,7 +39,7 @@ const current = (id: string) => (page === id ? 'page' : undefined);
         <button type="button" class="search-trigger top-search" data-open="search" aria-label={t.search} aria-haspopup="dialog">
           <Icon name="search" /><span>{t.search}</span>
         </button>
-        <a class="icon-btn lang" href={otherUrl} hreflang={other} lang={other} aria-label={`${t.switchShort} – ${t.switchLang}`} title={t.switchLang}>{t.switchShort}</a>
+        <a class="icon-btn lang" data-lang-switch href={otherUrl} hreflang={other} lang={other} aria-label={`${t.switchShort} – ${t.switchLang}`} title={t.switchLang}>{t.switchShort}</a>
         <a class="btn cta-top" href={url(lang, 'order/')}>{t.order}</a>
       </div>
     </div>
@@ -78,7 +78,7 @@ const current = (id: string) => (page === id ? 'page' : undefined);
     </div>
     <div class="drawer-foot">
       <a class="btn" href={url(lang, 'order/')}>{t.order}</a>
-      <a class="btn btn-ghost" href={otherUrl} hreflang={other} lang={other}><Icon name="globe" />{t.switchLang}</a>
+      <a class="btn btn-ghost" data-lang-switch href={otherUrl} hreflang={other} lang={other}><Icon name="globe" />{t.switchLang}</a>
     </div>
   </div>
 </dialog>

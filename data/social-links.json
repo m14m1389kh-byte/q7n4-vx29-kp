@@ -1,35 +1,30 @@
 [
   {
-    "id": "eitaa",
-    "title": {
-      "fa": "ایتا",
-      "en": "Eitaa"
-    },
-    "url": ""
-  },
-  {
-    "id": "telegram",
-    "title": {
-      "fa": "تلگرام",
-      "en": "Telegram"
-    },
-    "url": ""
-  },
-  {
-    "id": "instagram",
-    "title": {
-      "fa": "اینستاگرام",
-      "en": "Instagram"
-    },
-    "url": ""
-  },
-  {
     "id": "rubika",
     "title": {
       "fa": "روبیکا",
       "en": "Rubika"
     },
-    "url": ""
+    "url": "https://rubika.ir/Asfyae",
+    "icon": "rubika.png"
+  },
+  {
+    "id": "bale",
+    "title": {
+      "fa": "بله",
+      "en": "Bale"
+    },
+    "url": "https://ble.ir/Asfyae",
+    "icon": "bale.jpg"
+  },
+  {
+    "id": "eitaa",
+    "title": {
+      "fa": "ایتا",
+      "en": "Eitaa"
+    },
+    "url": "https://eitaa.com/Asfyae",
+    "icon": "eitaa.webp"
   },
   {
     "id": "aparat",
@@ -37,6 +32,7 @@
       "fa": "آپارات",
       "en": "Aparat"
     },
-    "url": ""
+    "url": "https://www.aparat.com/Asfyae",
+    "icon": "aparat.png"
   }
 ]

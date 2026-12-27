@@ -55,6 +55,11 @@
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-rubika svg { animation: ic-cube 1s cubic-bezier(.45, 0, .25, 1); }
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat path { transform-origin: 12px 12px; animation: ic-pop .7s .1s; }
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat circle { transform-origin: 12px 12px; stroke-dasharray: 63; animation: ic-ring-draw .9s cubic-bezier(.45, 0, .25, 1); }
+/* آیکن تصویری هر شبکه: حرکت نرم اختصاصی روی خود تصویر واقعی */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-rubika img { animation: ic-rubika-turn .95s cubic-bezier(.45, 0, .25, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-bale img { animation: ic-bale-pop .8s cubic-bezier(.34, 1.45, .45, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-eitaa img { animation: ic-eitaa-swirl 1.05s cubic-bezier(.45, 0, .25, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat img { animation: ic-aparat-reel 1.15s cubic-bezier(.45, 0, .25, 1); }
 
 /* پخش ویدیو */
 .pf-open:is(:hover, :focus-visible, .ic-go) .pf-play path { animation: ic-nudge .9s; }
@@ -95,6 +100,14 @@
 @keyframes ic-globe { 25% { scale: .1 1; } 50% { scale: -1 1; } 75% { scale: .1 1; } 100% { scale: 1 1; } }
 @keyframes ic-flash { 30% { scale: 1; stroke-width: 6; } 60% { stroke-width: 2; } }
 @keyframes ic-cube { 25% { rotate: -8deg; scale: .9; } 55% { rotate: 66deg; scale: 1.14; } 80% { rotate: 58deg; scale: .98; } 100% { rotate: 60deg; } }
+/* چرخش نرم مکعب روبیکا حول عمودی */
+@keyframes ic-rubika-turn { 0% { transform: perspective(520px) rotateY(0deg) scale(1); } 45% { transform: perspective(520px) rotateY(180deg) scale(1.07); } 100% { transform: perspective(520px) rotateY(360deg) scale(1); } }
+/* پاپ فنری تیک بله */
+@keyframes ic-bale-pop { 0% { transform: scale(1) rotate(0deg); } 35% { transform: scale(.82) rotate(-7deg); } 70% { transform: scale(1.1) rotate(3deg); } 100% { transform: scale(1) rotate(0deg); } }
+/* گرداب ایتا یک دور نرم می‌چرخد */
+@keyframes ic-eitaa-swirl { 0% { transform: rotate(0deg) scale(1); } 55% { transform: rotate(200deg) scale(1.06); } 100% { transform: rotate(360deg) scale(1); } }
+/* حلقه‌ی فیلم آپارات با لرز نرم پروژکتور می‌چرخد */
+@keyframes ic-aparat-reel { 0% { transform: rotate(0deg) scale(1); } 30% { transform: rotate(-5deg) scale(1.05); } 65% { transform: rotate(4deg) scale(1.08); } 100% { transform: rotate(0deg) scale(1); } }
 @keyframes ic-ring-draw { from { stroke-dashoffset: 63; } to { stroke-dashoffset: 0; } }
 @keyframes ic-nudge { 20% { translate: -1.5px 0; } 50% { translate: 3px 0; } 75% { translate: -.6px 0; } }
 @keyframes ic-user-nod { 0%, 100% { scale: 1; } 22% { scale: 1.14; } 45% { scale: .95; } 68% { scale: 1.06; } 85% { scale: .99; } }
@@ -129,5 +142,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send, .as-cat-head, .as-x) :is(svg, path, circle, rect, line),
-  :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send) svg, .pf-play, .as-plane { animation: none !important; transition: none !important; }
+  :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send) svg, .pf-play, .as-plane, .sp-icon img, .ftr-soc-img { animation: none !important; transition: none !important; }
 }
