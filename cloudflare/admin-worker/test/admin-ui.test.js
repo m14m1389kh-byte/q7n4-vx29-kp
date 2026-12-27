@@ -338,3 +338,35 @@ test("admin panel consumes every published site theme palette token", () => {
   }
   assert.match(adminHtml, /root\.style\.colorScheme=root\.dataset\.theme==="dark"\?"dark":"light"/);
 });
+
+
+test("site theme editor exposes independent layered backgrounds, glass, CTA, gradients, and geometry controls", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("src/layouts/Base.astro", root), "utf8");
+  const globalCss = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  const colorFields = ["gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText","ctaSheen","ctaButtonBg","ctaButtonText"];
+  const numberFields = ["ctaSheenOpacity","glowOpacity","bgGlow1Opacity","bgGlow2Opacity","glassStartOpacity","glassEndOpacity","edgeOpacity","buttonRadius","cardRadius","headerBlur","buttonLift","cardLift","buttonHoverBrightness"];
+  for (const field of colorFields) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(adminHtml.includes('"'+field+'"'), "Admin editor exposes "+field);
+    assert.ok(layout.includes('"'+field+'"'), "Public site loads "+field);
+  }
+  for (const field of numberFields) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(adminHtml.includes('"'+field+'"'), "Admin editor exposes "+field);
+    assert.ok(layout.includes("'"+field+"'"), "Public site loads "+field);
+  }
+  assert.match(globalCss, /var\(--bg-glow-1\)/);
+  assert.match(globalCss, /var\(--bg-glow-2\)/);
+  assert.match(globalCss, /var\(--glass\)/);
+  assert.match(globalCss, /var\(--grad\)/);
+  assert.match(adminHtml, /theme-range-grid/);
+  assert.match(adminHtml, /theme-preview-cta/);
+});
+
+test("site theme validation retains existing nine-token palettes and defaults newly added fields", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(worker, /value\[mode\]\[field\] \?\? THEME_DEFAULTS\[mode\]\[field\]/);
+  assert.match(worker, /THEME_NUMBER_RANGES/);
+  assert.match(worker, /Number\.isInteger\(number\) \|\| number < min \|\| number > max/);
+});
