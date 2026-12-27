@@ -332,8 +332,9 @@ test("customer ticket bubbles match the assistant message geometry and visual ro
 });
 
 test("admin panel consumes every published site theme palette token", () => {
-  for (const token of ["bg","surface","subtle","border","text","muted","primary","primaryHover","primarySoft"]) {
-    assert.ok(adminHtml.includes('"--' + (token === "primaryHover" ? "primary-hover" : token === "primarySoft" ? "primary-soft" : token) + '":palette.' + token), "admin theme should apply " + token);
+  const tokenMap = {bg:"--bg",surface:"--surface",subtle:"--soft",border:"--line",text:"--text",muted:"--muted",primary:"--primary",primaryHover:"--primary-hover",primarySoft:"--primary-soft"};
+  for (const [token, cssName] of Object.entries(tokenMap)) {
+    assert.ok(adminHtml.includes('"' + cssName + '":palette.' + token), "admin theme should apply " + token);
   }
   assert.match(adminHtml, /root\.style\.colorScheme=root\.dataset\.theme==="dark"\?"dark":"light"/);
 });
