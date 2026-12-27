@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: performance-audit-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-dependency-audit:
@@ -31,57 +31,8 @@ jobs:
         env:
           BASE_PATH: /q7n4-vx29-kp/
         run: npm run build
-      - name: Validate generated routes and SEO metadata
-        env:
-          BASE_PATH: /q7n4-vx29-kp/
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import path from 'node:path';
-          const site = JSON.parse(fs.readFileSync('data/site.json', 'utf8'));
-          const siteUrl = new URL(site.url);
-          const basePath = process.env.BASE_PATH || '/';
-          const sitemapUrl = new URL(`${basePath}sitemap.xml`, siteUrl).href;
-          const required = ['404.html','robots.txt','sitemap.xml','fa/index.html','en/index.html','fa/works/index.html','en/works/index.html','fa/about/index.html','en/about/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html'];
-          const missing = required.filter(file => !fs.existsSync(path.join('dist', file)));
-          if (missing.length) throw new Error('Missing generated routes: ' + missing.join(', '));
-          for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html']) {
-            const html = fs.readFileSync(path.join('dist', route), 'utf8');
-            const lang = route.startsWith('fa/') ? 'fa' : 'en';
-            if (!html.includes('<title>') || !html.includes('</title>')) throw new Error('Missing title: ' + route);
-            if (!html.includes('name="description"')) throw new Error('Missing description: ' + route);
-            if (!html.includes('rel="canonical"') || !html.includes(siteUrl.origin + '/')) throw new Error('Invalid configured canonical: ' + route);
-            if (!html.includes('<html lang="' + lang + '"')) throw new Error('Missing document language: ' + route);
-          }
-          for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html','fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
-            const html = fs.readFileSync(path.join('dist', route), 'utf8');
-            const imageTags = html.split('<img').slice(1).map(part => part.slice(0, part.indexOf('>') + 1));
-            const missingAlt = imageTags.some(tag => !tag.includes('alt='));
-            if (missingAlt) throw new Error('Image without alt attribute: ' + route);
-            let cursor = 0;
-            let schemaCount = 0;
-            while ((cursor = html.indexOf('application/ld+json', cursor)) !== -1) {
-              const start = html.indexOf('>', cursor) + 1;
-              const end = html.indexOf('</script>', start);
-              if (start === 0 || end < 0) throw new Error('Malformed JSON-LD script: ' + route);
-              JSON.parse(html.slice(start, end));
-              schemaCount++;
-              cursor = end + 9;
-            }
-            if (['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html'].includes(route) && schemaCount === 0) {
-              throw new Error('Missing JSON-LD structured data: ' + route);
-            }
-          }
-          for (const route of ['fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
-            const html = fs.readFileSync(path.join('dist', route), 'utf8');
-            if (!html.includes('noindex')) throw new Error('Expected noindex on placeholder page: ' + route);
-          }
-          const robots = fs.readFileSync('dist/robots.txt','utf8');
-          if (!robots.includes(sitemapUrl)) throw new Error('robots.txt sitemap URL does not match data/site.json');
-          const sitemap = fs.readFileSync('dist/sitemap.xml','utf8');
-          if (!sitemap.includes(siteUrl.href)) throw new Error('Sitemap does not use the configured site URL');
-          console.log('Validated required routes, titles, descriptions, language attributes, canonical URLs, robots.txt and sitemap.xml.');
-          NODE
+      - name: Validate generated routes and SEO privacy
+        run: node scripts/seo-smoke.mjs
       - name: Verify generated internal links
         run: node scripts/internal-links-smoke.mjs
       - name: Audit dependency vulnerabilities

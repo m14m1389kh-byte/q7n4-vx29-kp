@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: build-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -42,6 +42,8 @@ jobs:
       - name: Verify generated SEO metadata and crawl files
         run: node scripts/seo-smoke.mjs
       - name: Verify generated internal links
+        env:
+          BASE_PATH: /q7n4-vx29-kp/
         run: node scripts/internal-links-smoke.mjs
       - name: Set up Chrome for responsive smoke tests
         uses: browser-actions/setup-chrome@v1
@@ -59,5 +61,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 5
           name: mobile-layout-review
           path: artifacts/mobile-layout-review/

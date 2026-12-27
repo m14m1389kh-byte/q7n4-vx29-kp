@@ -3,10 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const site = JSON.parse(await fs.readFile(new URL('../data/site.json', import.meta.url), 'utf8'));
-const siteBase = new URL(site.url);
+const configuredBase = process.env.BASE_PATH || '/';
+const basePath = configuredBase.startsWith('/') ? configuredBase : '/' + configuredBase;
+const normalizedBase = basePath.endsWith('/') ? basePath : basePath + '/';
+const siteBase = new URL(normalizedBase, 'https://local.invalid');
 const origin = siteBase.origin;
-const basePath = siteBase.pathname.endsWith('/') ? siteBase.pathname : siteBase.pathname + '/';
 async function walk(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   const nested = await Promise.all(entries.map((entry) => {
