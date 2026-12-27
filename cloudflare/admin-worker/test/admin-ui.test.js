@@ -334,7 +334,96 @@ test("customer ticket bubbles match the assistant message geometry and visual ro
 test("admin panel consumes every published site theme palette token", () => {
   const tokenMap = {bg:"--bg",surface:"--surface",subtle:"--soft",border:"--line",text:"--text",muted:"--muted",primary:"--primary",primaryHover:"--primary-hover",primarySoft:"--primary-soft"};
   for (const [token, cssName] of Object.entries(tokenMap)) {
-    assert.ok(adminHtml.includes('"' + cssName + '":palette.' + token), "admin theme should apply " + token);
+    assert.ok(adminHtml.includes('"' + cssName + '":p.' + token), "admin theme should apply " + token);
   }
-  assert.match(adminHtml, /root\.style\.colorScheme=root\.dataset\.theme==="dark"\?"dark":"light"/);
+  assert.match(adminHtml, /root\.style\.colorScheme=mode/);
+});
+
+
+test("site theme editor exposes independent layered backgrounds, glass, CTA, gradients, and geometry controls", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("src/layouts/Base.astro", root), "utf8");
+  const globalCss = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  const colorFields = ["gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText","ctaSheen","ctaButtonBg","ctaButtonText"];
+  const numberFields = ["ctaSheenOpacity","glowOpacity","bgGlow1Opacity","bgGlow2Opacity","glassStartOpacity","glassEndOpacity","edgeOpacity","buttonRadius","cardRadius","headerBlur","buttonLift","cardLift","buttonHoverBrightness"];
+  for (const field of colorFields) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(adminHtml.includes('"'+field+'"'), "Admin editor exposes "+field);
+    assert.ok(layout.includes('"'+field+'"'), "Public site loads "+field);
+  }
+  for (const field of numberFields) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(adminHtml.includes('"'+field+'"'), "Admin editor exposes "+field);
+    assert.ok(layout.includes("'"+field+"'"), "Public site loads "+field);
+  }
+  assert.match(globalCss, /var\(--bg-glow-1\)/);
+  assert.match(globalCss, /var\(--bg-glow-2\)/);
+  assert.match(globalCss, /var\(--glass\)/);
+  assert.match(globalCss, /var\(--grad\)/);
+  assert.match(adminHtml, /theme-range-grid/);
+  assert.match(adminHtml, /theme-preview-cta/);
+});
+
+test("site theme validation retains existing nine-token palettes and defaults newly added fields", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(worker, /value\[mode\]\[field\] \?\? THEME_DEFAULTS\[mode\]\[field\]/);
+  assert.match(worker, /THEME_NUMBER_RANGES/);
+  assert.match(worker, /Number\.isInteger\(number\) \|\| number < min \|\| number > max/);
+});
+
+
+test("admin quick theme gallery contains exactly 50 searchable one-click complete palettes", () => {
+  const admin = readFileSync(new URL("../../../public/admin/index.html", import.meta.url), "utf8");
+  const block = admin.match(/const QUICK_THEME_PRESETS=\[([\s\S]*?)\n\];/);
+  assert.ok(block, "quick theme preset catalog should exist");
+  const entries = [...block[1].matchAll(/\["[^"]+","#[0-9a-f]{6}"\]/gi)];
+  assert.equal(entries.length, 50, "exactly 50 presets should be available");
+  assert.equal(new Set(entries.map(([entry]) => entry.match(/"(#[0-9a-f]{6})"/i)[1].toLowerCase())).size, 50, "preset colors should be unique");
+  for (const id of ["themePresetSearch","themePresetGrid","themePresetEmpty"]) assert.ok(admin.includes('id="'+id+'"'));
+  assert.match(admin, /function makeQuickTheme\(accent\)/);
+  assert.match(admin, /Object\.assign\(theme\.light,light\);Object\.assign\(theme\.dark,dark\)/);
+  assert.match(admin, /applyQuickTheme\(button\.dataset\.themePreset\)/);
+  assert.match(admin, /saveTheme\(theme,"تم آمادهٔ/);
+});
+
+
+test("public interactive controls inherit the selected theme accent instead of fixed blue", () => {
+  const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  assert.match(styles, /--liquid-blue: var\(--grad\)/);
+  assert.match(styles, /\.as-launch/);
+  assert.match(styles, /\.pf-tabs button\[aria-pressed='true'\]/);
+  assert.match(styles, /\.ftr \.ftr-social li/);
+  assert.match(styles, /\.lab-intro \.btn\.btn \{ background: var\(--liquid\), var\(--grad\) !important; color: var\(--button-text\) !important;/);
+  assert.match(styles, /--lab-tint: var\(--primary-soft\)/);
+  assert.doesNotMatch(styles, /--liquid-blue: linear-gradient\(135deg, rgb\(30 58 160/);
+});
+
+
+test("site theme editor and quick themes control animated ribbons and network points", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../../../public/admin/index.html", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("src/layouts/Base.astro", root), "utf8");
+  const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  const net = readFileSync(new URL("src/scripts/net.ts", root), "utf8");
+  const core = readFileSync(new URL("src/scripts/net-core.ts", root), "utf8");
+  for (const field of ["ribbonStart","ribbonMid","ribbonAccent","ribbonEnd","networkColor"]) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(admin.includes('"'+field+'"'), "admin exposes "+field);
+    assert.ok(layout.includes('"'+field+'"'), "public theme loads "+field);
+  }
+  for (const field of ["ribbonOpacity","networkOpacity"]) {
+    assert.ok(worker.includes('"'+field+'"'), "Worker validates "+field);
+    assert.ok(admin.includes('"'+field+'"'), "admin exposes "+field);
+    assert.ok(layout.includes("'"+field+"'"), "public theme loads "+field);
+  }
+  assert.match(admin, /function makeQuickTheme\(accent\)/);
+  assert.match(admin, /ribbonStart:tone\(accent/);
+  assert.match(admin, /theme\.light\.networkOpacity=/);
+  assert.match(admin, /theme-preview-atmosphere/);
+  assert.match(net, /asfiyae:themechange/);
+  assert.match(net, /ribbonColors:/);
+  assert.match(core, /ribbonColors = message\.ribbonColors/);
+  assert.match(core, /g\.strokeStyle = g\.fillStyle = networkColor/);
+  assert.match(styles, /--ribbon-start:/);
+  assert.match(styles, /--network-color:/);
 });

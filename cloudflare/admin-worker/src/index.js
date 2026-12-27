@@ -14,7 +14,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
 const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
-const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
+const SECURITY_EVENT_SECONDS = 5 * 24 * 60 * 60;
 const SESSION_IDLE_SECONDS = 30 * 60;
 
 function json(data, status, headers) {
@@ -258,21 +258,26 @@ async function verifyAdminPassword(password, env, auth) {
   return true;
 }
 const ALL_PERMISSIONS = ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke","assistant:knowledge","site:theme","orders:read","orders:update","orders:delete"];
-const THEME_DEFAULTS = {
-  light: { primary: "#2563eb", primaryHover: "#1d4ed8", primarySoft: "#eff6ff", bg: "#ffffff", surface: "#ffffff", subtle: "#f8fafc", border: "#e5e7eb", text: "#0f172a", muted: "#5b6678" },
-  dark: { primary: "#3b82f6", primaryHover: "#60a5fa", primarySoft: "#0d1b36", bg: "#05070d", surface: "#090d17", subtle: "#0e1422", border: "#1d2638", text: "#f1f5f9", muted: "#9aa6ba" }
-};
-const THEME_FIELDS = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted"];
+const THEME_DEFAULTS={"light":{"primary":"#2563eb","primaryHover":"#1d4ed8","primarySoft":"#eff6ff","bg":"#ffffff","surface":"#ffffff","subtle":"#f8fafc","border":"#e5e7eb","text":"#0f172a","muted":"#5b6678","gradientStart":"#1d4ed8","gradientMid":"#2563eb","gradientEnd":"#1d4ed8","glow":"#2563eb","bgGlow1":"#2563eb","bgGlow2":"#0ea5e9","glassStart":"#ffffff","glassEnd":"#ffffff","edge":"#2563eb","buttonText":"#ffffff","ctaSheen":"#ffffff","ctaButtonBg":"#ffffff","ctaButtonText":"#1d4ed8","ctaSheenOpacity":28,"glowOpacity":30,"bgGlow1Opacity":13,"bgGlow2Opacity":9,"glassStartOpacity":90,"glassEndOpacity":55,"edgeOpacity":14,"buttonRadius":160,"cardRadius":22,"headerBlur":42,"buttonLift":2,"cardLift":6,"buttonHoverBrightness":110,"ribbonStart":"#2563eb","ribbonMid":"#0891b2","ribbonAccent":"#3730a3","ribbonEnd":"#1e40af","networkColor":"#2563eb","ribbonOpacity":14,"networkOpacity":13},"dark":{"primary":"#3b82f6","primaryHover":"#60a5fa","primarySoft":"#0d1b36","bg":"#05070d","surface":"#090d17","subtle":"#0e1422","border":"#1d2638","text":"#f1f5f9","muted":"#9aa6ba","gradientStart":"#60a5fa","gradientMid":"#3b82f6","gradientEnd":"#60a5fa","glow":"#3b82f6","bgGlow1":"#3b82f6","bgGlow2":"#0ea5e9","glassStart":"#ffffff","glassEnd":"#ffffff","edge":"#ffffff","buttonText":"#ffffff","ctaSheen":"#ffffff","ctaButtonBg":"#ffffff","ctaButtonText":"#60a5fa","ctaSheenOpacity":28,"glowOpacity":40,"bgGlow1Opacity":13,"bgGlow2Opacity":9,"glassStartOpacity":8,"glassEndOpacity":2,"edgeOpacity":10,"buttonRadius":160,"cardRadius":22,"headerBlur":42,"buttonLift":2,"cardLift":6,"buttonHoverBrightness":110,"ribbonStart":"#1d4ed8","ribbonMid":"#22d3ee","ribbonAccent":"#6366f1","ribbonEnd":"#1e40af","networkColor":"#60a5fa","ribbonOpacity":18,"networkOpacity":15}};
+const THEME_COLOR_FIELDS = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted","gradientStart","gradientMid","gradientEnd","glow","bgGlow1","bgGlow2","glassStart","glassEnd","edge","buttonText","ctaSheen","ctaButtonBg","ctaButtonText","ribbonStart","ribbonMid","ribbonAccent","ribbonEnd","networkColor"];
+const THEME_NUMBER_RANGES = {"ctaSheenOpacity":[0,100],"glowOpacity":[0,100],"bgGlow1Opacity":[0,100],"bgGlow2Opacity":[0,100],"glassStartOpacity":[0,100],"glassEndOpacity":[0,100],"edgeOpacity":[0,100],"buttonRadius":[0,200],"cardRadius":[0,60],"headerBlur":[0,80],"buttonLift":[0,12],"cardLift":[0,20],"buttonHoverBrightness":[100,150],"ribbonOpacity":[0,100],"networkOpacity":[0,100]};
+const THEME_NUMBER_FIELDS = Object.keys(THEME_NUMBER_RANGES);
 function cleanSiteTheme(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const result = {};
   for (const mode of ["light","dark"]) {
     if (!value[mode] || typeof value[mode] !== "object" || Array.isArray(value[mode])) return null;
     result[mode] = {};
-    for (const field of THEME_FIELDS) {
-      const color = value[mode][field];
+    for (const field of THEME_COLOR_FIELDS) {
+      const color = value[mode][field] ?? THEME_DEFAULTS[mode][field];
       if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) return null;
       result[mode][field] = color.toLowerCase();
+    }
+    for (const field of THEME_NUMBER_FIELDS) {
+      const number = value[mode][field] ?? THEME_DEFAULTS[mode][field];
+      const [min, max] = THEME_NUMBER_RANGES[field];
+      if (!Number.isInteger(number) || number < min || number > max) return null;
+      result[mode][field] = number;
     }
   }
   return result;
@@ -372,15 +377,54 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
   console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
+async function pruneExpiredSecurityEvents(env) {
+  const cutoff = Date.now() - SECURITY_EVENT_SECONDS * 1000;
+  let cursor;
+  let removed = 0;
+  for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
+    const page = await env.SECURITY_KV.list({ prefix: "event:", limit: 1000, ...(cursor ? { cursor } : {}) });
+    await Promise.all(page.keys.map(async key => {
+      const raw = await env.SECURITY_KV.get(key.name);
+      if (!raw) return;
+      try {
+        const event = JSON.parse(raw);
+        const timestamp = Date.parse(event?.at || "");
+        if (!event || !Number.isFinite(timestamp) || timestamp < cutoff) {
+          await env.SECURITY_KV.delete(key.name);
+          removed++;
+        }
+      } catch {
+        await env.SECURITY_KV.delete(key.name);
+        removed++;
+      }
+    }));
+    if (page.list_complete || !page.cursor) break;
+    cursor = page.cursor;
+  }
+  return removed;
+}
+async function readSecurityEvent(env, keyName) {
+  const raw = await env.SECURITY_KV.get(keyName);
+  if (!raw) return null;
+  try {
+    const event = JSON.parse(raw);
+    const timestamp = Date.parse(event?.at || "");
+    if (!event || !Number.isFinite(timestamp) || timestamp < Date.now() - SECURITY_EVENT_SECONDS * 1000) {
+      await env.SECURITY_KV.delete(keyName);
+      return null;
+    }
+    return event;
+  } catch {
+    await env.SECURITY_KV.delete(keyName);
+    return null;
+  }
+}
 async function listSecurityAuditEvents(env) {
   const events = [];
   let cursor;
   for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
     const page = await env.SECURITY_KV.list({ prefix: "event:", limit: 1000, ...(cursor ? { cursor } : {}) });
-    const values = await Promise.all(page.keys.map(async key => {
-      const raw = await env.SECURITY_KV.get(key.name);
-      try { return raw ? JSON.parse(raw) : null; } catch { return null; }
-    }));
+    const values = await Promise.all(page.keys.map(key => readSecurityEvent(env, key.name)));
     for (const event of values) if (event && event.at && (event.type === "failed_login_attempt" || String(event.type).startsWith("ip_blocked_"))) events.push(event);
     if (page.list_complete || !page.cursor) break;
     cursor = page.cursor;
@@ -1024,10 +1068,7 @@ async function handle(request, env) {
     if (path === "/api/security/events" && request.method === "GET") {
       if (!permitted("security:read")) return json({ error: "forbidden" }, 403, headers);
       const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
-      const items = await Promise.all(listed.keys.map(async item => {
-        const value = await env.SECURITY_KV.get(item.name);
-        try { return value ? JSON.parse(value) : null; } catch { return null; }
-      }));
+      const items = await Promise.all(listed.keys.map(item => readSecurityEvent(env, item.name)));
       return json(items.filter(Boolean).sort((a,b) => b.at.localeCompare(a.at)), 200, headers);
     }
     if (path === "/api/publish-status" && request.method === "GET") {
@@ -1168,10 +1209,15 @@ async function handle(request, env) {
     return json({ error: status === 400 ? message : "github_operation_failed" }, status, headers);
   }
 }
-export default { async fetch(request, env) {
-  try { return await handle(request, env); }
-  catch (error) {
-    console.error("ASFIYAE_REQUEST_FAILURE", String(error && error.message || "unknown"));
-    return json({ error: "internal_error" }, 500);
+export default {
+  async fetch(request, env) {
+    try { return await handle(request, env); }
+    catch (error) {
+      console.error("ASFIYAE_REQUEST_FAILURE", String(error && error.message || "unknown"));
+      return json({ error: "internal_error" }, 500);
+    }
+  },
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(pruneExpiredSecurityEvents(env));
   }
-} };
+};
