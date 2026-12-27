@@ -165,7 +165,7 @@ main { padding-top: var(--header); }
 .no-webgl .lab-canvas, .no-webgl .lab-hint, .no-webgl .lab-stage::after { display: none; }
 .no-webgl .lab-intro { position: static; padding: 2rem 1rem; }
 .no-webgl .lab-fallback { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .75rem; list-style: none; margin: 0; padding: 1rem; }
-.lab-fallback button { display: grid; place-content: center; width: 100%; aspect-ratio: 4 / 5; border: 0; border-radius: .8rem; background: linear-gradient(30deg, var(--primary-hover), var(--primary)); color: #fff; }
+.lab-fallback button { display: grid; place-content: center; width: 100%; aspect-ratio: 4 / 5; border: 0; border-radius: .8rem; background: var(--grad); color: var(--button-text); }
 
 .lab-modal { position: fixed; inset-block: .5rem; inset-inline: .5rem; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 1px solid var(--border); border-radius: .9rem; box-shadow: var(--shadow); overflow: auto; }
 .lab-modal[open] { animation: lab-in .5s cubic-bezier(.22, 1, .36, 1); }
