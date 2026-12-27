@@ -97,8 +97,8 @@
 @keyframes ic-cube { 25% { rotate: -8deg; scale: .9; } 55% { rotate: 66deg; scale: 1.14; } 80% { rotate: 58deg; scale: .98; } 100% { rotate: 60deg; } }
 @keyframes ic-ring-draw { from { stroke-dashoffset: 63; } to { stroke-dashoffset: 0; } }
 @keyframes ic-nudge { 20% { translate: -1.5px 0; } 50% { translate: 3px 0; } 75% { translate: -.6px 0; } }
-@keyframes ic-head-nod { 25% { translate: 0 1.4px; rotate: 5deg; } 55% { translate: 0 -.6px; rotate: -3deg; } 80% { translate: 0 .5px; rotate: 1deg; } }
-@keyframes ic-settle { 30% { scale: 1.05 .92; } 60% { scale: .98 1.03; } }
+@keyframes ic-user-nod { 0%, 100% { scale: 1; } 22% { scale: 1.14; } 45% { scale: .95; } 68% { scale: 1.06; } 85% { scale: .99; } }
+@keyframes ic-user-settle { 0%, 100% { scale: 1; } 30% { scale: 1.05; } 60% { scale: .98; } }
 @keyframes ic-tile { 0% { scale: .35; opacity: .35; } 55% { scale: 1.3; opacity: 1; } 78% { scale: .94; } }
 @keyframes ic-swing { 20% { rotate: 5deg; } 45% { rotate: -4deg; } 70% { rotate: 2deg; } }
 @keyframes ic-write { from { opacity: 0; translate: -4px 0; } }
@@ -107,9 +107,9 @@
 @keyframes ic-exit { 25% { translate: -3px 0; } 55% { translate: 3.5px 0; } 80% { translate: -1px 0; } }
 @keyframes ic-door-settle { 35% { scale: 1.06 1; } 65% { scale: .98 1; } }
 
-/* کاربر: سر سلام می‌کند و شانه‌ها جا می‌افتند */
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user circle { transform-box: fill-box; transform-origin: center 75%; animation: ic-head-nod 1s cubic-bezier(.45, 0, .25, 1) .05s; }
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user path { transform-box: fill-box; transform-origin: center bottom; animation: ic-settle .9s cubic-bezier(.45, 0, .25, 1) .12s; }
+/* کاربر: فقط در جای خودش — تپش نرمِ مرکزمحور، بدون هیچ جابه‌جایی یا چرخش */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user circle { transform-box: fill-box; transform-origin: center; animation: ic-user-nod 1s cubic-bezier(.45, 0, .25, 1) .05s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user path { transform-box: fill-box; transform-origin: center; animation: ic-user-settle .9s cubic-bezier(.45, 0, .25, 1) .12s; }
 /* داشبورد: کاشی‌ها یکی‌یکی روشن می‌شوند */
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-dashboard rect { transform-box: fill-box; transform-origin: center; animation: ic-tile .65s cubic-bezier(.45, 0, .25, 1) backwards; }
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-dashboard rect:nth-child(2) { animation-delay: .09s; }
