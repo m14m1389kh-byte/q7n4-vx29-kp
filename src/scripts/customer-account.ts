@@ -38,17 +38,15 @@ if (panel) {
   function empty(target:HTMLElement, text:string) { target.replaceChildren(node('p','account-empty',text)); }
   async function loadOverview() {
     if (!user) return;
-    const [orders,favorites,threads] = await Promise.all([
-      request('/api/customer/orders'), request('/api/customer/favorites'), request('/api/customer/support')
+    const [orders,threads] = await Promise.all([
+      request('/api/customer/orders'), request('/api/customer/support')
     ]);
     $('[data-stat-orders]').textContent=String(orders.orders.length);
-    $('[data-stat-favorites]').textContent=String(favorites.favorites.length);
     const unread=threads.threads.reduce((total:any,item:any)=>total+Number(item.unread_count||0),0);
     $('[data-stat-unread]').textContent=String(unread);
     $('[data-order-count]').textContent=String(orders.orders.length);
     $('[data-support-count]').textContent=String(unread||threads.threads.length);
     await renderOrders(orders.orders);
-    await renderFavorites(favorites.favorites);
     await renderThreads(threads.threads);
   }
   async function renderOrders(items:any[]) {
@@ -57,12 +55,6 @@ if (panel) {
     if (!items.length) return empty(target,t('هنوز سفارشی به حساب شما متصل نشده است.','No orders are linked to your account yet.'));
     const labels:any={new:t('ثبت‌شده','Received'),reviewing:t('در حال بررسی','Reviewing'),contact_needed:t('نیازمند ارتباط','Contact needed'),accepted:t('پذیرفته‌شده','Accepted'),completed:t('تکمیل‌شده','Completed'),rejected:t('ردشده','Declined')};
     for(const item of items){const card=node('article','account-item','');card.append(node('strong','',t('سفارش ','Order ')+item.id.slice(0,8).toUpperCase()),node('small','',labels[item.status]||item.status),node('small','',t('تاریخ ثبت: ','Created: ')+fmtDate(item.created_at)),node('small','',t('موعد تحویل: ','Due: ')+item.deadline));target.append(card);}
-  }
-  async function renderFavorites(ids:string[]) {
-    const target=$('[data-favorites-list]');target.replaceChildren();
-    const index:Record<string,string>={};
-    if(!ids.length) return empty(target,t('هنوز اثری ذخیره نکرده‌اید.','You have not saved any work yet.'));
-    for(const id of ids){const card=node('article','account-item','');card.append(node('strong','',index[id]||id));const link=node('a','','');link.setAttribute('href',(fa?'/q7n4-vx29-kp/fa/works/':'/q7n4-vx29-kp/en/works/')+encodeURIComponent(id)+'/');link.textContent=t('مشاهده اثر','View work');card.append(link);target.append(card);}
   }
   async function renderThreads(items:any[]) {
     const target=$('[data-threads-list]');target.replaceChildren();
