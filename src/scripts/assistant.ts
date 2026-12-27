@@ -147,16 +147,17 @@ export function start(host: HTMLElement) {
   // پیام‌ها به ترتیب فرستاده می‌شوند
   let queue = Promise.resolve();
 
-  // «…» و فکر کردن، سپس ارسال پاسخ؛ در مجموع `ms` میلی‌ثانیه
+  // «…» و فکر کردن، سپس ارسال پاسخ؛ مدت انتظار در مجموع بین ۱ تا ۳ ثانیه و هر بار تصادفی است
   async function respond(after: Element, make: () => HTMLElement[]) {
     setState('think');
     const dots = el('div', 'as-msg as-bot as-typing');
     dots.setAttribute('aria-label', lang === 'fa' ? 'در حال نوشتن' : 'Typing');
     dots.append(el('i', ''), el('i', ''), el('i', ''));
     after.after(dots);
-    await wait(120);
+    const total = 1000 + Math.random() * 2000;
+    await wait(total * 0.62);
     setState('reply');
-    await wait(120);
+    await wait(total * 0.38);
     dots.replaceWith(...make());
     settle = window.setTimeout(setState, 500);
   }
