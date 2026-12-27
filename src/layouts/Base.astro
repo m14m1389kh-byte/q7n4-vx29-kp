@@ -8,6 +8,7 @@ import SearchDialog from '../components/SearchDialog.astro';
 import Assistant from '../components/Assistant.astro';
 import AccountPanel from '../components/AccountPanel.astro';
 import Seo from '../components/Seo.astro';
+import { ClientRouter } from 'astro:transitions';
 import { ui, type Lang } from '../utils/i18n';
 import { brand, pages } from '../utils/seo';
 
@@ -21,6 +22,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
 <!doctype html>
 <html lang={lang} dir={lang === 'fa' ? 'rtl' : 'ltr'} data-page={page || 'home'}>
   <head>
+    <ClientRouter />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <Seo lang={lang} page={page} title={fullTitle} description={description} path={path} index={meta.index} image={image} work={work} />
@@ -212,6 +214,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
       import '../scripts/scroll';
       import '../scripts/ape';
       import '../scripts/service-worker';
+      import '../scripts/social-links';
 
       // The canvas background is decorative; initialize its worker after the
       // initial page load and loading overlay, so it cannot compete with LCP.
