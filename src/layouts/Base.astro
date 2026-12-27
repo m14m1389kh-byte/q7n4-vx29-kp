@@ -93,9 +93,30 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
         const home = location.hash === '#team';
         const mobileLite = matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse)').matches;
+        // تغییر زبان از هدر: جای اسکرول ذخیره شده؛ لودر فوری برداشته می‌شود و گالری از همان نقطه ادامه می‌یابد
+        let langNav = null;
+        try {
+          const raw = sessionStorage.getItem('asfiyae:langnav');
+          if (raw) { langNav = JSON.parse(raw); sessionStorage.removeItem('asfiyae:langnav'); }
+        } catch {}
+        const freshNav = !!langNav && typeof langNav.y === 'number' && Date.now() - langNav.t < 30000;
+        const resume = freshNav && langNav.inLab && root.dataset.page === 'home' && !mobileLite;
+        if (freshNav) {
+          history.scrollRestoration = 'manual';
+          root.dataset.langNav = resume ? 'resume' : 'restore';
+          if (resume) root.classList.add('intro');
+        }
         if (mobileLite) root.classList.add('mobile-lite', 'lab-done');
         if (home) history.replaceState(history.state, '', location.pathname + location.search);
-        if (mobileLite || home || internal || type === 'reload' || type === 'back_forward') root.classList.add('lab-done');
+        if (!resume && (mobileLite || home || internal || freshNav || type === 'reload' || type === 'back_forward')) root.classList.add('lab-done');
+        if (freshNav) {
+          const restore = () => {
+            if (resume) document.querySelector('.skel-loader')?.remove();
+            scrollTo({ top: langNav.y, behavior: 'instant' });
+          };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore, { once: true });
+          else restore();
+        }
       })();
     </script>
     <script is:inline>
@@ -125,6 +146,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         };
         // بازگشت داخلی به صفحه‌ی اصلی اسکلت دیده‌شدنی ندارد، پس معطل نمی‌شود
         const wait = () => {
+          if (root.dataset.langNav) return 0;
           if (!document.querySelector('.skel-home') || !root.classList.contains('lab-done')) return 3000;
           return root.classList.contains('mobile-lite') ? 1200 : 450;
         };

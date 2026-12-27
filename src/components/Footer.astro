@@ -6,7 +6,7 @@ import categories from '../../data/categories.json';
 import Contacts from './Contacts.astro';
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
-import { ui, url, type Lang } from '../utils/i18n';
+import { asset, ui, url, type Lang } from '../utils/i18n';
 
 const { lang, page = '' } = Astro.props as { lang: Lang; page?: string };
 const t = ui[lang];
@@ -40,7 +40,7 @@ const showCta = page !== 'about' && page !== 'contact' && page !== 'order';
     <div>
       <h2>{fa ? 'شبکه‌های اجتماعی' : 'Social media'}</h2>
       <ul class="ftr-social">
-        {social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.title[lang]}</button>}</li>)}
+        {social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.icon && <span class={`ic-${s.id}`}><img class="ftr-soc-img" src={asset(`/media/social/${s.icon}`)} alt="" loading="lazy" /></span>}{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.icon && <span class={`ic-${s.id}`}><img class="ftr-soc-img" src={asset(`/media/social/${s.icon}`)} alt="" loading="lazy" /></span>}{s.title[lang]}</button>}</li>)}
       </ul>
     </div>
     <div>

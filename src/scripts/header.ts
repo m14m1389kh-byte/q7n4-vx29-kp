@@ -11,6 +11,15 @@ $$('[data-theme-toggle]').forEach((btn) =>
   }),
 );
 
+// تغییر زبان: جای اسکرول ذخیره می‌شود تا صفحه‌ی مقصد در همان نقطه ادامه یابد (بدون لودر و شروع دوباره‌ی گالری)
+$$('[data-lang-switch]').forEach((link) =>
+  link.addEventListener('click', () => {
+    const lab = document.querySelector<HTMLElement>('[data-lab]');
+    const inLab = !!lab && scrollY >= lab.offsetTop && scrollY <= lab.offsetTop + lab.offsetHeight - innerHeight * 0.92;
+    try { sessionStorage.setItem('asfiyae:langnav', JSON.stringify({ y: scrollY, inLab, t: Date.now() })); } catch {}
+  }),
+);
+
 // تعداد علاقه‌مندی‌ها
 try {
   const list = JSON.parse(localStorage.getItem('asfiyae-favorites') || '[]');

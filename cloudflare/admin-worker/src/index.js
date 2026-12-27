@@ -282,6 +282,25 @@ function cleanSiteTheme(value) {
   }
   return result;
 }
+function cleanSocialLinks(value) {
+  if (!Array.isArray(value) || value.length > 12) return null;
+  const seen = new Set();
+  const links = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const id = String(item.id || "").trim().toLowerCase();
+    const fa = String(item.title?.fa || "").trim().slice(0, 40);
+    const en = String(item.title?.en || "").trim().slice(0, 40);
+    const url = String(item.url || "").trim();
+    const icon = String(item.icon || "").trim();
+    if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(id) || seen.has(id) || !fa) return null;
+    if (url && (url.length > 300 || !/^https:\/\/[^\s"'<>]+$/.test(url))) return null;
+    if (icon && !/^[a-z0-9][a-z0-9-]*\.(webp|png|jpe?g|svg)$/.test(icon)) return null;
+    seen.add(id);
+    links.push({ id, title: { fa, en: en || fa }, url, icon });
+  }
+  return links;
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function normalizeEmail(value) { return String(value || "").trim().toLowerCase(); }
 function validPersonalPassword(value) { return typeof value === "string" && value.length >= 12 && value.length <= 256; }
@@ -537,6 +556,14 @@ async function readProjects(env, ref) {
   const raw = atob((item.content || "").replace(/\n/g, ""));
   const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
   return { projects: JSON.parse(new TextDecoder().decode(bytes)), sha: item.sha };
+}
+async function readSocialLinks(env, ref) {
+  const r = await fetch(repoPath(env, "data/social-links.json", ref), { headers: githubHeaders(env) });
+  if (!r.ok) throw new Error("github_read_" + r.status);
+  const item = await r.json();
+  const raw = atob((item.content || "").replace(/\n/g, ""));
+  const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 async function writeFile(env, path, content, message, sha) {
   const url = API + "/repos/" + env.GITHUB_OWNER + "/" + env.GITHUB_REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
@@ -832,6 +859,35 @@ async function handle(request, env) {
       await env.SECURITY_KV.put("site:theme:updated", updatedAt);
       await recordSecurityEvent(env, "site_theme_updated", ip, { modes: ["light","dark"] });
       return json({ ok: true, updatedAt }, 200, headers);
+    }
+    if (path === "/api/site/social" && request.method === "GET") {
+      if (!permitted("content:read")) return json({ error: "forbidden" }, 403, headers);
+      try {
+        const head = await githubApi(env, "/repos/" + env.GITHUB_OWNER + "/" + env.GITHUB_REPO + "/git/ref/heads/" + encodeURIComponent(env.GITHUB_BRANCH || "main"));
+        return json({ links: await readSocialLinks(env, head.object.sha) }, 200, headers);
+      } catch { return json({ error: "social_read_failed" }, 502, headers); }
+    }
+    if (path === "/api/site/social" && request.method === "PUT") {
+      if (!permitted("content:create")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 16384);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      let data;
+      try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+      const links = cleanSocialLinks(data && data.links);
+      if (!links) return json({ error: "invalid_social_links" }, 400, headers);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const head = await githubApi(env, "/repos/" + env.GITHUB_OWNER + "/" + env.GITHUB_REPO + "/git/ref/heads/" + encodeURIComponent(env.GITHUB_BRANCH || "main"));
+          const files = new Map([["data/social-links.json", new TextEncoder().encode(JSON.stringify(links, null, 2) + "\n")]]);
+          const commitSha = await createPortfolioCommit({ owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch: env.GITHUB_BRANCH || "main", token: env.GITHUB_TOKEN, parentSha: head.object.sha, message: "Update social links", files });
+          await recordSecurityEvent(env, "site_social_updated", ip, { count: links.length });
+          return json({ ok: true, commitSha, count: links.length }, 200, headers);
+        } catch (error) {
+          if (error.message === "github_ref_conflict" && attempt < 2) continue;
+          return json({ error: error.message === "github_ref_conflict" ? "social_conflict" : "github_operation_failed" }, 502, headers);
+        }
+      }
+      return json({ error: "social_conflict" }, 409, headers);
     }
     if (path === "/api/admins" && request.method === "GET") {
       if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);

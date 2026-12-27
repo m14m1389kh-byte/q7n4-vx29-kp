@@ -23,7 +23,7 @@ const type = page === '' ? 'home' : 'mirror';
       const root = document.documentElement;
       const loader = document.querySelector('.skel-loader');
       const mobileLite = root.classList.contains('mobile-lite');
-      if (!loader || (root.classList.contains('lab-done') && !mobileLite)) return;
+      if (!loader || root.dataset.langNav === 'resume' || (root.classList.contains('lab-done') && !mobileLite)) return;
       const arc = loader.querySelector('.skel-arc');
       const label = loader.querySelector('.skel-percent');
       const format = new Intl.NumberFormat(loader.dataset.digits, { style: 'percent' });
