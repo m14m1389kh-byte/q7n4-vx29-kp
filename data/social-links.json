@@ -5,15 +5,23 @@
       "fa": "ایتا",
       "en": "Eitaa"
     },
-    "url": "https://eitaa.com/Asfyae"
+    "url": ""
   },
   {
-    "id": "aparat",
+    "id": "telegram",
     "title": {
-      "fa": "آپارات",
-      "en": "Aparat"
+      "fa": "تلگرام",
+      "en": "Telegram"
     },
-    "url": "https://www.aparat.com/Asfyae"
+    "url": ""
+  },
+  {
+    "id": "instagram",
+    "title": {
+      "fa": "اینستاگرام",
+      "en": "Instagram"
+    },
+    "url": ""
   },
   {
     "id": "rubika",
@@ -21,14 +29,14 @@
       "fa": "روبیکا",
       "en": "Rubika"
     },
-    "url": "https://rubika.ir/Asfyae"
+    "url": ""
   },
   {
-    "id": "bale",
+    "id": "aparat",
     "title": {
-      "fa": "بله",
-      "en": "Bale"
+      "fa": "آپارات",
+      "en": "Aparat"
     },
-    "url": "https://ble.ir/Asfyae"
+    "url": ""
   }
 ]
