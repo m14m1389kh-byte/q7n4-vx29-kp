@@ -40,7 +40,7 @@ const showCta = page !== 'about' && page !== 'contact' && page !== 'order';
     <div>
       <h2>{fa ? 'شبکه‌های اجتماعی' : 'Social media'}</h2>
       <ul class="ftr-social">
-        {social.map((s) => <li><a data-social-id={s.id} href={s.url || "#"} target="_blank" rel="noopener noreferrer">{s.title[lang]}</a></li>)}
+        {social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.title[lang]}</button>}</li>)}
       </ul>
     </div>
     <div>
