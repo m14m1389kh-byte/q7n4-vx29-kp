@@ -108,8 +108,8 @@
 @keyframes ic-door-settle { 35% { scale: 1.06 1; } 65% { scale: .98 1; } }
 
 /* کاربر: فقط در جای خودش — تپش نرمِ مرکزمحور، بدون هیچ جابه‌جایی یا چرخش */
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user circle { transform-box: fill-box; transform-origin: center; animation: ic-user-nod 1s cubic-bezier(.45, 0, .25, 1) .05s; }
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user path { transform-box: fill-box; transform-origin: center; animation: ic-user-settle .9s cubic-bezier(.45, 0, .25, 1) .12s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user circle { transform-box: fill-box; transform-origin: center; animation: ic-user-nod 1s cubic-bezier(.45, 0, .25, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-user path { transform-box: fill-box; transform-origin: center; animation: ic-user-settle .9s cubic-bezier(.45, 0, .25, 1); }
 /* داشبورد: کاشی‌ها یکی‌یکی روشن می‌شوند */
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-dashboard rect { transform-box: fill-box; transform-origin: center; animation: ic-tile .65s cubic-bezier(.45, 0, .25, 1) backwards; }
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-dashboard rect:nth-child(2) { animation-delay: .09s; }
