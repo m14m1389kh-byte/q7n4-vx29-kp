@@ -261,11 +261,6 @@ async function init() {
     for (const m of itemMeshes[i]) {
       const k = m.userData.k as number;
       m.scale.set((k * tw) / width, (k * th) / height, k);
-      const f = m.userData.frame as Mesh | undefined;
-      if (f) {
-        f.scale.copy(m.scale);
-        (f.material as ShaderMaterial).uniforms.uAspect.value = aspect;
-      }
     }
   };
   const loader = new TextureLoader();
@@ -293,47 +288,6 @@ async function init() {
     return material;
   });
 
-  // قاب شیشه‌ی مایع مات (۹۰٪) پشت هر کارت: کمی بزرگ‌تر از کارت، با رنگ روشن هماهنگ با تم سایت
-  const frameFragment = /* glsl */ `
-    uniform vec3 uColor;
-    uniform vec3 uRim;
-    uniform float uAspect;
-    varying vec2 vUv;
-    varying float vDist;
-    void main() {
-      vec2 d = min(vUv, 1.0 - vUv);
-      float dist = min(d.x * uAspect, d.y);
-      vec2 q = abs((vUv - 0.5) * vec2(uAspect, 1.0)) - vec2(uAspect, 1.0) * 0.5 + 0.045;
-      float cornerD = length(max(q, 0.0)) - 0.045;
-      float aa = fwidth(cornerD) + 0.0015;
-      if (1.0 - smoothstep(-aa, aa, cornerD) < 0.5) discard; // گوشه‌های گرد
-      float gloss = smoothstep(0.55, 0.0, abs(vUv.x + vUv.y - 1.15)) * 0.05;
-      vec3 col = uColor * (0.94 + 0.1 * vUv.y) + gloss; // بدنه‌ی مات شیشه‌ای، کاملاً کدر (۱۰۰٪)
-      float edge = 1.0 - smoothstep(0.012, 0.022, dist); // حاشیه‌ی نازک دور قاب، مثل باکس نمونه‌کارها
-      col = mix(col, uRim, edge * 0.9);
-      gl_FragColor = vec4(col, 1.0);
-      #include <colorspace_fragment>
-    }
-  `;
-  const frameGeometry = new PlaneGeometry(width * 1.05, height * 1.05, 20, 1); // حاشیه‌ی کم دور هر کارت
-  const frameMaterial = new ShaderMaterial({
-    vertexShader: vertex, fragmentShader: frameFragment, transparent: false, depthWrite: true, side: DoubleSide,
-    uniforms: {
-      uRadius: { value: RADIUS - 0.05 }, uBend: bend,
-      uColor: { value: new Color('#edf3fa') }, uRim: { value: new Color('#6ea3f2') },
-      uAspect: { value: width / height },
-    },
-  });
-  // هر کارت قاب جداگانه‌ی خودش را دارد (ماده و هندسه‌ی مستقل) تا هنگام رد شدن کارت‌ها از جلوی هم، قاب هیچ‌وقت محو یا قاطی نشود
-  const frameMaterials: ShaderMaterial[] = [];
-  const frameTheme = () => {
-    const dark = root.dataset.theme === 'dark';
-    for (const m of frameMaterials) {
-      m.uniforms.uColor.value.set(dark ? '#16233c' : '#edf3fa'); // بدنه‌ی مات، هم‌خانواده‌ی باکس نمونه‌کارها
-      m.uniforms.uRim.value.set(dark ? '#a9c6f5' : '#6ea3f2'); // حاشیه‌ی نازک هماهنگ با تم
-    }
-  };
-  new MutationObserver(frameTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   const meshes: Mesh[] = [];
   for (let row = 0; row < ROWS; row++) {
@@ -356,25 +310,13 @@ async function init() {
         speed: [1, 0.72, 1.28, 0.86, 1.18, 0.64, 1.08][row % 7],
         phase: random(39.425) * Math.PI * 2,
       };
-      const frameMat = frameMaterial.clone() as ShaderMaterial;
-      frameMat.uniforms.uBend = bend; // خمش مشترک با کارت‌ها
-      frameMat.uniforms.uAspect.value = itemAspect[index] || width / height;
-      frameMaterials.push(frameMat);
-      const frame = new Mesh(frameGeometry.clone(), frameMat);
-      frame.rotation.y = mesh.rotation.y;
-      frame.position.y = mesh.position.y;
-      frame.scale.copy(mesh.scale);
-      frame.frustumCulled = false;
-      mesh.userData.frame = frame;
       itemMeshes[index].push(mesh);
       if (itemAspect[index]) applyNatural(index, itemAspect[index]);
-      drum.add(frame);
       meshes.push(mesh);
       drum.add(mesh);
     }
   }
 
-  frameTheme();
   let baseZ = 0;
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -475,8 +417,6 @@ async function init() {
       const u = m.userData;
       m.rotation.y = u.angle + around * (u.speed - 1);
       m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28 * apeProfile.motionScale);
-      const f = u.frame as Mesh | undefined;
-      if (f) { f.rotation.y = m.rotation.y; f.position.y = m.position.y; }
     }
     bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5 * apeProfile.motionScale));
     if (at < 0.985) renderer.render(scene, camera);
@@ -517,12 +457,6 @@ async function init() {
     renderer.setAnimationLoop(null);
     materials.forEach((m) => { m.uniforms.uMap.value?.dispose(); m.dispose(); });
     geometry.dispose();
-    for (const m of meshes) {
-      const f = m.userData.frame as Mesh | undefined;
-      if (f) { f.geometry.dispose(); (f.material as ShaderMaterial).dispose(); }
-    }
-    frameGeometry.dispose();
-    frameMaterial.dispose();
     drum.clear();
     meshes.length = 0;
     previews.length = 0;
