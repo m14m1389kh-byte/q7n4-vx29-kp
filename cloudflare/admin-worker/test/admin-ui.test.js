@@ -385,3 +385,15 @@ test("admin quick theme gallery contains exactly 50 searchable one-click complet
   assert.match(admin, /applyQuickTheme\(button\.dataset\.themePreset\)/);
   assert.match(admin, /saveTheme\(theme,"تم آمادهٔ/);
 });
+
+
+test("public interactive controls inherit the selected theme accent instead of fixed blue", () => {
+  const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  assert.match(styles, /--liquid-blue: var\(--grad\)/);
+  assert.match(styles, /\.as-launch/);
+  assert.match(styles, /\.pf-tabs button\[aria-pressed='true'\]/);
+  assert.match(styles, /\.ftr \.ftr-social li/);
+  assert.match(styles, /\.lab-intro \.btn\.btn \{ background: var\(--liquid\), var\(--grad\) !important; color: var\(--button-text\) !important;/);
+  assert.match(styles, /--lab-tint: var\(--primary-soft\)/);
+  assert.doesNotMatch(styles, /--liquid-blue: linear-gradient\(135deg, rgb\(30 58 160/);
+});
