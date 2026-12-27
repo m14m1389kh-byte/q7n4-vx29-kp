@@ -11,7 +11,7 @@ These permissions are independent of portfolio permissions. The Worker checks th
 
 ## Color tokens
 
-The theme editor stores separate palettes for light and dark modes. Each palette contains:
+The theme editor stores separate palettes for light and dark modes. Each light/dark palette contains the core colors plus independently configurable visual layers and component behavior:
 
 | Field | Purpose |
 | --- | --- |
@@ -24,15 +24,27 @@ The theme editor stores separate palettes for light and dark modes. Each palette
 | `border` | Dividers and outlines |
 | `text` | Main text |
 | `muted` | Secondary text |
+| `gradientStart`, `gradientMid`, `gradientEnd` | Three stops of the primary button gradient |
+| `glow` and `glowOpacity` | Shadow and glow color/intensity |
+| `bgGlow1`, `bgGlow2` and their opacity fields | Independent radial background layers |
+| `glassStart`, `glassEnd` and opacity fields | Glass surface gradient layers |
+| `edge`, `edgeOpacity` | Translucent glass/card outlines |
+| `buttonText` | Primary button label color |
+| `ctaSheen`, `ctaSheenOpacity` | Highlight layer on the call-to-action band |
+| `ctaButtonBg`, `ctaButtonText` | Call-to-action button colors |
+| `buttonRadius`, `cardRadius` | Button and card corner radii in pixels |
+| `headerBlur` | Header backdrop blur in pixels |
+| `buttonLift`, `cardLift` | Hover elevation in pixels |
+| `buttonHoverBrightness` | Button hover brightness percentage |
 
-All values must be six-digit hexadecimal colors (for example, `#2563eb`). Invalid or incomplete palettes are rejected by the Worker.
+Color fields must be six-digit hexadecimal colors. Opacity fields are integers from 0–100; radius, blur, and lift values are bounded pixel integers; hover brightness is 100–150. Older nine-color palettes remain compatible and receive defaults for newly introduced fields. Invalid palettes are rejected by the Worker.
 
 ## API
 
 - `GET /api/site/theme`: public, read-only endpoint used by the site to load the current palette.
 - `PUT /api/site/theme`: requires an authenticated administrator with `site:theme`; validates and stores both palettes in KV.
 
-The public site applies the selected palette through CSS custom properties. The existing light/dark mode switch remains a visitor preference and selects the corresponding saved palette.
+The public site applies all palette fields through CSS custom properties, including independent radial background layers, glass gradients, button gradients, glow/edge strength, CTA colors, radii, blur, and hover behavior. The existing light/dark mode switch remains a visitor preference and selects the corresponding saved palette.
 
 ## Publishing
 
