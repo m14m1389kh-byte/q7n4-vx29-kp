@@ -49,7 +49,7 @@ const items = works.length
   ? works
   : subs.map((s) => ({ id: '', title: s.label, meta: s.parent, text: t.placeholderText, image: '', media: '', video: false, href: url(lang, 'works/') }));
 ---
-<section class="lab" transition:persist="home-lab-gallery" data-lab data-title-fa={`${site.tagline.fa} ${site.name.fa}`} data-title-en={`${site.name.en} ${site.tagline.en}`} data-skip-fa="دیدن از سایت" data-skip-en="Skip to site" data-scroll-fa="اسکرول کنید" data-scroll-en="Scroll" data-all-fa="همه نمونه‌کارها" data-all-en="All works" data-version={galleryVersion} data-placeholder={works.length ? '' : t.placeholder} aria-labelledby="lab-title">
+<section class="lab" data-lab data-version={galleryVersion} data-placeholder={works.length ? '' : t.placeholder} aria-labelledby="lab-title">
   <div class="lab-stage">
     <canvas class="lab-canvas" aria-hidden="true"></canvas>
     <ul class="lab-fallback">
@@ -101,22 +101,6 @@ const items = works.length
       window.setTimeout(load, 150);
     }
   };
-
-  const syncLanguage = () => {
-    const section = document.querySelector('[data-lab]');
-    if (!section) return;
-    const suffix = document.documentElement.lang === 'en' ? 'En' : 'Fa';
-    const title = section.querySelector('#lab-title');
-    const skip = section.querySelector('[data-lab-skip]');
-    const scroll = section.querySelector('.lab-hint span');
-    const all = section.querySelector('.lab-intro .btn');
-    if (title) title.textContent = section.dataset['title' + suffix] || '';
-    if (skip) skip.textContent = section.dataset['skip' + suffix] || '';
-    if (scroll) scroll.textContent = section.dataset['scroll' + suffix] || '';
-    if (all) all.textContent = section.dataset['all' + suffix] || '';
-  };
-  document.addEventListener('astro:page-load', syncLanguage);
-  syncLanguage();
 
   // Start after the initial network load, not after the intro is skipped:
   // the gallery controller itself is responsible for completing that intro.
