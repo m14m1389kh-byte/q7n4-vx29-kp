@@ -147,6 +147,8 @@ export async function adminSupportThreads(env, userId = "") {
   return result.results || [];
 }
 export async function adminSupportMessages(env, threadId) {
+  const thread = await env.ORDERS_DB.prepare("SELECT id,status FROM support_threads WHERE id=? AND status!='closed'").bind(threadId).first();
+  if (!thread) throw new Error("thread_not_found");
   const result = await env.ORDERS_DB.prepare("SELECT id,sender_type,sender_label,body,created_at,read_at FROM support_messages WHERE thread_id=? ORDER BY created_at ASC LIMIT 300").bind(threadId).all();
   return result.results || [];
 }
