@@ -26,7 +26,7 @@ export const normalize = (text: string) =>
 const STOP = new Set(
   normalize(
     'و یا در به از که را رو با برای تا هم یک این ان آن است هست هستید هستیم دارید دارم داره ایا آیا چه چی چیه چیست چطور چگونه کدام کجا میشه می شود شود کنم کنید کنیم میکنم میکنید میکنیم بدهم بدم دهید میدهید میدید خواهم میخواهم میخوام شما تان تون من ما لطفا ' +
-      'the a an is are am do does did you your i me my we of to in on for and or can could would please what how where which with about it',
+      'the a an is are am do does did you your i me my we of to in on for and or can could would please what how where which with about it much',
   ).split(' '),
 );
 STOP.add('چجوری').add('چقدر').add('چقدره').add('چنده').add('کی').add('کار').add('انجام').add('امروز').add('کجاست').add('چیه');
