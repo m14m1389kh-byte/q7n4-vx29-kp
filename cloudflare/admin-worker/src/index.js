@@ -862,7 +862,7 @@ async function handle(request, env) {
       for (const change of data.changes) {
         const key = typeof change?.key === "string" ? change.key : "";
         const text = typeof change?.text === "string" ? change.text : null;
-        if (!/^\/[A-Za-z0-9/_-]{1,180}\\|[a-z0-9:>():_-]{1,320}$/.test(key) || text === null || text.length > 5000 || /[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/.test(text)) {
+        if (!/^\/[A-Za-z0-9/_-]{1,180}\|[a-z0-9:>():_-]{1,320}$/.test(key) || text === null || text.length > 5000 || [...text].some(character => { const code = character.charCodeAt(0); return code < 32 && code !== 9 && code !== 10 && code !== 13; })) {
           return json({ error: "invalid_content_change" }, 400, headers);
         }
         totalLength += text.length;
@@ -876,7 +876,7 @@ async function handle(request, env) {
           const branch = env.GITHUB_BRANCH || "main";
           const head = await githubApi(env, ownerRepo + "/git/ref/heads/" + encodeURIComponent(branch));
           const file = await githubApi(env, ownerRepo + "/contents/data/content-overrides.json?ref=" + encodeURIComponent(branch));
-          const raw = atob(String(file.content || "").replace(/\\n/g, ""));
+          const raw = atob(String(file.content || "").replace(/\s/g, ""));
           const bytes = Uint8Array.from(raw, character => character.charCodeAt(0));
           const current = JSON.parse(new TextDecoder().decode(bytes));
           if (!current || current.version !== 1 || !current.entries || typeof current.entries !== "object") throw new Error("invalid_content_store");
@@ -884,7 +884,7 @@ async function handle(request, env) {
           for (const [key, text] of changes) entries[key] = text;
           const updatedAt = new Date().toISOString();
           const next = { version: 1, updatedAt, entries };
-          const files = new Map([["data/content-overrides.json", new TextEncoder().encode(JSON.stringify(next, null, 2) + "\\n")]]);
+          const files = new Map([["data/content-overrides.json", new TextEncoder().encode(JSON.stringify(next, null, 2) + "\n")]]);
           commitSha = await createPortfolioCommit({
             owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch, token: env.GITHUB_TOKEN,
             parentSha: head.object.sha, message: "Update site text content", files
