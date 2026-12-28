@@ -883,13 +883,17 @@ async function handle(request, env) {
           const entries = { ...current.entries };
           for (const [key, text] of changes) entries[key] = text;
           const updatedAt = new Date().toISOString();
+          if (Object.keys(entries).length > 5000) return json({ error: "content_store_limit" }, 413, headers);
           const next = { version: 1, updatedAt, entries };
-          const files = new Map([["data/content-overrides.json", new TextEncoder().encode(JSON.stringify(next, null, 2) + "\n")]]);
+          const serialized = JSON.stringify(next, null, 2) + "\n";
+          if (serialized.length > 500000) return json({ error: "content_store_limit" }, 413, headers);
+          const files = new Map([["data/content-overrides.json", new TextEncoder().encode(serialized)]]);
           commitSha = await createPortfolioCommit({
             owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch, token: env.GITHUB_TOKEN,
             parentSha: head.object.sha, message: "Update site text content", files
           });
-          await recordSecurityEvent(env, "site_content_updated", ip, { adminEmail: admin.email, changedFields: changes.size });
+          try { await recordSecurityEvent(env, "site_content_updated", ip, { adminEmail: admin.email, changedFields: changes.size }); }
+          catch { console.error("ASFIYAE_SITE_CONTENT_AUDIT_WRITE_FAILED"); }
           return json({ ok: true, commitSha, publication: "queued", updatedAt }, 202, headers);
         } catch (error) {
           if (error.message === "github_ref_conflict" && attempt < 2) continue;
