@@ -119,13 +119,12 @@ export async function createCustomerThread(env, user, data) {
 export async function sendCustomerMessage(env, user, threadId, data) {
   const body = cleanText(data?.body, 4000);
   if (body.length < 1) throw new Error("invalid_message");
-  const thread = await env.ORDERS_DB.prepare("SELECT id,status FROM support_threads WHERE id=? AND user_id=?").bind(threadId,user.id).first();
-  if (!thread || thread.status === "closed") throw new Error("thread_not_found");
   const now=nowIso();
-  await env.ORDERS_DB.batch([
-    env.ORDERS_DB.prepare("INSERT INTO support_messages(id,thread_id,sender_type,sender_label,body,created_at) VALUES(?,?,'user',?,?,?)").bind(randomId(),threadId,user.displayName,body,now),
-    env.ORDERS_DB.prepare("UPDATE support_threads SET status='open',updated_at=?,last_message_at=? WHERE id=?").bind(now,now,threadId)
+  const results=await env.ORDERS_DB.batch([
+    env.ORDERS_DB.prepare("INSERT INTO support_messages(id,thread_id,sender_type,sender_label,body,created_at) SELECT ?,?,'user',?,?,? WHERE EXISTS (SELECT 1 FROM support_threads WHERE id=? AND user_id=? AND status!='closed')").bind(randomId(),threadId,user.displayName,body,now,threadId,user.id),
+    env.ORDERS_DB.prepare("UPDATE support_threads SET status='open',updated_at=?,last_message_at=? WHERE id=? AND user_id=? AND status!='closed'").bind(now,now,threadId,user.id)
   ]);
+  if (!Number(results?.[0]?.meta?.changes || 0) || !Number(results?.[1]?.meta?.changes || 0)) throw new Error("thread_not_found");
   return customerThreadMessages(env,user.id,threadId);
 }
 export async function listCustomerUsers(env, query = "", offset = 0, limit = 100) {
@@ -155,13 +154,13 @@ export async function adminSupportMessages(env, threadId) {
 export async function adminReplySupport(env, threadId, data, adminEmail) {
   const body=cleanText(data?.body,4000), status=["open","waiting","closed"].includes(data?.status)?data.status:"waiting";
   if (!body && status !== "closed") throw new Error("invalid_message");
-  const thread=await env.ORDERS_DB.prepare("SELECT id,status FROM support_threads WHERE id=?").bind(threadId).first();
-  if (!thread || thread.status === "closed") throw new Error("thread_not_found");
   const now=nowIso(), statements=[];
-  if (body) statements.push(env.ORDERS_DB.prepare("INSERT INTO support_messages(id,thread_id,sender_type,sender_label,body,created_at) VALUES(?,?,'admin',?,?,?)").bind(randomId(),threadId,cleanText(adminEmail,254),body,now));
-  statements.push(env.ORDERS_DB.prepare("UPDATE support_threads SET status=?,updated_at=?,last_message_at=? WHERE id=?").bind(status,now,body?now:thread.last_message_at,threadId));
+  if (body) statements.push(env.ORDERS_DB.prepare("INSERT INTO support_messages(id,thread_id,sender_type,sender_label,body,created_at) SELECT ?,?,'admin',?,?,? WHERE EXISTS (SELECT 1 FROM support_threads WHERE id=? AND status!='closed')").bind(randomId(),threadId,cleanText(adminEmail,254),body,now,threadId));
+  statements.push(env.ORDERS_DB.prepare("UPDATE support_threads SET status=?,updated_at=?,last_message_at=CASE WHEN ? THEN ? ELSE last_message_at END WHERE id=? AND status!='closed'").bind(status,now,body?1:0,now,threadId));
   if (status === "closed") statements.push(env.ORDERS_DB.prepare("UPDATE support_messages SET read_at=COALESCE(read_at,?) WHERE thread_id=?").bind(now,threadId));
-  await env.ORDERS_DB.batch(statements);
+  const results=await env.ORDERS_DB.batch(statements);
+  const updateResult=results?.[body?1:0];
+  if (!Number(updateResult?.meta?.changes || 0)) throw new Error("thread_not_found");
   return { ok:true, status };
 }
 
