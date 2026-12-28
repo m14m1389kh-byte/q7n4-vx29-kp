@@ -55,7 +55,7 @@ if (panel) {
     const unread=threads.threads.reduce((total:any,item:any)=>total+Number(item.unread_count||0),0);
     $('[data-stat-unread]').textContent=String(unread);
     $('[data-order-count]').textContent=String(orders.orders.length);
-    $('[data-support-count]').textContent=String(unread||threads.threads.length);
+    $('[data-support-count]').textContent=String(threads.threads.filter((item:any)=>item.status!=='closed').length);
     await renderOrders(orders.orders);
     await renderThreads(threads.threads);
   }
@@ -74,7 +74,10 @@ if (panel) {
       const card=node('article','account-item','');
       const state=item.status==='closed'?t('بسته','Closed'):item.status==='waiting'?t('در انتظار پاسخ شما','Waiting for you'):t('باز','Open');
       card.append(node('strong','',item.subject),node('small','',state+' · '+t('آخرین فعالیت: ','Last activity: ')+fmtDate(item.last_message_at)));
-      const open=node('button','btn btn-ghost account-compact-btn',t('باز کردن گفتگو','Open chat'));open.type='button';open.addEventListener('click',()=>openThread(item.id,item.subject,item.status));card.append(open);target.append(card);
+      const actions=node('div','account-inline-actions','');
+      const open=node('button','btn btn-ghost account-compact-btn',t('مشاهده گفتگو','View conversation'));open.type='button';open.addEventListener('click',()=>openThread(item.id,item.subject,item.status));actions.append(open);
+      if(item.status==='closed'){const remove=node('button','btn btn-ghost account-compact-btn',t('حذف تیکت','Delete ticket'));remove.type='button';remove.addEventListener('click',()=>deleteThread(item.id));actions.append(remove);}
+      card.append(actions);target.append(card);
     }
   }
   async function openThread(id:string,subject:string,statusValue='open') {
@@ -88,7 +91,7 @@ if (panel) {
     activeThreadStatus=result.thread.status;
     $('[data-chat-status]').textContent=activeThreadStatus==='closed'?t('این تیکت بسته شده است','This ticket is closed'):activeThreadStatus==='waiting'?t('در انتظار پاسخ شما','Waiting for your reply'):t('تیکت باز','Open ticket');
     $('[data-ticket-close]').hidden=activeThreadStatus==='closed';
-    $('[data-ticket-reopen]').hidden=activeThreadStatus!=='closed';
+    $('[data-ticket-delete]').hidden=activeThreadStatus!=='closed';
     $('[data-chat-form]').hidden=activeThreadStatus==='closed';
     const target=$('[data-chat-messages]');target.replaceChildren();
     for(const msg of result.messages){
@@ -102,7 +105,7 @@ if (panel) {
     const result=await request('/api/customer/support');
     await renderThreads(result.threads);
     const unread=result.threads.reduce((total:number,item:any)=>total+Number(item.unread_count||0),0);
-    $('[data-support-count]').textContent=String(unread||result.threads.length);
+    $('[data-support-count]').textContent=String(result.threads.filter((item:any)=>item.status!=='closed').length);
     $('[data-stat-unread]').textContent=String(unread);
   }
   function setView(view:string) {
@@ -159,9 +162,10 @@ if (panel) {
   $('[data-new-thread]').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;const data=new FormData(form);try{const result=await request('/api/customer/support',{method:'POST',body:JSON.stringify({subject:data.get('subject'),body:data.get('body')})});form.reset();supportFilter='open';panel.querySelectorAll<HTMLButtonElement>('[data-ticket-filter]').forEach(item=>item.classList.toggle('is-active',item.dataset.ticketFilter==='open'));await refreshThreads();await openThread(result.thread.id,result.thread.subject,result.thread.status);}catch{showStatus(t('ایجاد تیکت ناموفق بود.','Could not create ticket.'),true);}});
   $('[data-chat-back]').addEventListener('click',()=>{$('[data-chat]').hidden=true;$('[data-threads-list]').hidden=false;activeThread='';refreshThreads().catch(()=>{});});
   $('[data-chat-form]').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;const data=new FormData(form);try{await request('/api/customer/support/'+activeThread+'/messages',{method:'POST',body:JSON.stringify({body:data.get('body')})});form.reset();await loadThread();}catch{showStatus(t('ارسال پیام ناموفق بود.','Could not send message.'),true);}});
-  async function changeTicketStatus(next:'open'|'closed') { if(!activeThread)return;try{await request('/api/customer/support/'+activeThread+'/status',{method:'PATCH',body:JSON.stringify({status:next})});activeThreadStatus=next;if(next==='open'){supportFilter='open';panel.querySelectorAll<HTMLButtonElement>('[data-ticket-filter]').forEach(item=>item.classList.toggle('is-active',item.dataset.ticketFilter==='open'));}await loadThread();await refreshThreads();}catch{showStatus(t('تغییر وضعیت تیکت ناموفق بود.','Could not update ticket status.'),true);} }
-  $('[data-ticket-close]').addEventListener('click',()=>changeTicketStatus('closed'));
-  $('[data-ticket-reopen]').addEventListener('click',()=>changeTicketStatus('open'));
+  async function changeTicketStatus() { if(!activeThread||activeThreadStatus==='closed')return;try{await request('/api/customer/support/'+activeThread+'/status',{method:'PATCH',body:JSON.stringify({status:'closed'})});activeThreadStatus='closed';await loadThread();await refreshThreads();}catch{showStatus(t('بستن تیکت ناموفق بود.','Could not close ticket.'),true);} }
+  async function deleteThread(id:string) { if(!confirm(t('این تیکت و تمام پیام‌های آن برای همیشه حذف شود؟','Permanently delete this ticket and all its messages?')))return;try{await request('/api/customer/support/'+id,{method:'DELETE'});if(activeThread===id){activeThread='';$('[data-chat]').hidden=true;$('[data-threads-list]').hidden=false;}await refreshThreads();showStatus(t('تیکت حذف شد.','Ticket deleted.'));}catch{showStatus(t('حذف تیکت ناموفق بود.','Could not delete ticket.'),true);} }
+  $('[data-ticket-close]').addEventListener('click',()=>changeTicketStatus());
+  $('[data-ticket-delete]').addEventListener('click',()=>{if(activeThread)deleteThread(activeThread);});
   $('[data-profile-form]').addEventListener('submit',async event=>{
     event.preventDefault();const form=event.currentTarget as HTMLFormElement;if(!form.reportValidity())return;
     const data=new FormData(form);const submit=form.querySelector<HTMLButtonElement>('button[type=submit]')!;submit.disabled=true;
