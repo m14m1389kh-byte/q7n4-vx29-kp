@@ -13,7 +13,7 @@ test("visual editor is available only through the authorized admin content permi
   assert.match(admin, /data-view="content"/);
   assert.match(admin, /id="contentView"/);
   assert.match(admin, /view==="content"&&!can\("content:update"\)/);
-  assert.match(admin, /sessionStorage\.setItem\("asfiyae_admin_token",authToken\)/);
+  assert.match(admin, /window\\.location\\.assign\\("\.\.\\/fa\\/\\?asfiyae-edit=1"\\)/);
   assert.match(worker, /path === "\/api\/site\/content" && request\.method === "PUT"/);
   assert.match(worker, /permitted\("content:update"\)/);
 });
