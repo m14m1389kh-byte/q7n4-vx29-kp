@@ -1,6 +1,6 @@
 const API = 'https://asfiyae-admin-api.m14m1389kh.workers.dev';
 const BASE = import.meta.env.BASE_URL || '/';
-const DATA_URL = BASE.replace(/\\/$/, '/') + 'data/content-overrides.json';
+const DATA_URL = BASE + 'data/content-overrides.json';
 const EDIT_MODE = new URLSearchParams(location.search).get('asfiyae-edit') === '1';
 const EXCLUDED = new Set(['SCRIPT','STYLE','NOSCRIPT','SVG','PATH','BUTTON','INPUT','TEXTAREA','SELECT','OPTION','IFRAME','CANVAS']);
 const candidates = new Map();
