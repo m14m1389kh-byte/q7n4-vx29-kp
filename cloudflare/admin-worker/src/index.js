@@ -875,7 +875,7 @@ async function handle(request, env) {
         try {
           const branch = env.GITHUB_BRANCH || "main";
           const head = await githubApi(env, ownerRepo + "/git/ref/heads/" + encodeURIComponent(branch));
-          const file = await githubApi(env, ownerRepo + "/contents/data/content-overrides.json?ref=" + encodeURIComponent(branch));
+          const file = await githubApi(env, ownerRepo + "/contents/public/data/content-overrides.json?ref=" + encodeURIComponent(branch));
           const raw = atob(String(file.content || "").replace(/\s/g, ""));
           const bytes = Uint8Array.from(raw, character => character.charCodeAt(0));
           const current = JSON.parse(new TextDecoder().decode(bytes));
@@ -887,7 +887,7 @@ async function handle(request, env) {
           const next = { version: 1, updatedAt, entries };
           const serialized = JSON.stringify(next, null, 2) + "\n";
           if (serialized.length > 500000) return json({ error: "content_store_limit" }, 413, headers);
-          const files = new Map([["data/content-overrides.json", new TextEncoder().encode(serialized)]]);
+          const files = new Map([["public/data/content-overrides.json", new TextEncoder().encode(serialized)]]);
           commitSha = await createPortfolioCommit({
             owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch, token: env.GITHUB_TOKEN,
             parentSha: head.object.sha, message: "Update site text content", files
