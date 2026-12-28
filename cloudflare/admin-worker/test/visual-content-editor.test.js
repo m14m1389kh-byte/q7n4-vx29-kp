@@ -16,6 +16,7 @@ test("visual editor is available only through the authorized admin content permi
   assert.ok(admin.includes("window.location.assign(\"../fa/?asfiyae-edit=1\")"));
   assert.match(worker, /path === "\/api\/site\/content" && request\.method === "PUT"/);
   assert.match(worker, /permitted\("content:update"\)/);
+  assert.match(worker, /permitted\("content:read"\) && !permitted\("content:update"\)/);
 });
 
 test("visual editor publishes bounded text-only changes through GitHub Pages", () => {
