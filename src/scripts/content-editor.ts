@@ -2,7 +2,7 @@ const API = 'https://asfiyae-admin-api.m14m1389kh.workers.dev';
 const BASE = import.meta.env.BASE_URL || '/';
 const DATA_URL = BASE + 'data/content-overrides.json';
 const EDIT_MODE = new URLSearchParams(location.search).get('asfiyae-edit') === '1';
-const EXCLUDED = new Set(['SCRIPT','STYLE','NOSCRIPT','SVG','PATH','BUTTON','INPUT','TEXTAREA','SELECT','OPTION','IFRAME','CANVAS']);
+const EXCLUDED = new Set(['SCRIPT','STYLE','NOSCRIPT','SVG','PATH','INPUT','TEXTAREA','SELECT','OPTION','IFRAME','CANVAS']);
 const candidates = new Map();
 const dirty = new Map();
 let overrides = {};
@@ -27,7 +27,7 @@ function directTextNode(element) {
 function isEditableElement(element) {
   if (!(element instanceof HTMLElement) || EXCLUDED.has(element.tagName)) return false;
   if (element.closest('[aria-hidden="true"],[data-no-edit],.asfiyae-edit-ui,[contenteditable="true"]')) return false;
-  if (!['H1','H2','H3','H4','H5','P','SPAN','A','LI','STRONG','EM','SMALL','LABEL','BLOCKQUOTE','FIGCAPTION','DT','DD','TIME'].includes(element.tagName)) return false;
+  if (!['H1','H2','H3','H4','H5','P','DIV','BUTTON','SPAN','A','LI','STRONG','EM','SMALL','LABEL','BLOCKQUOTE','FIGCAPTION','DT','DD','TIME'].includes(element.tagName)) return false;
   return !!directTextNode(element) && element.getClientRects().length > 0;
 }
 function applyOverrides() {
