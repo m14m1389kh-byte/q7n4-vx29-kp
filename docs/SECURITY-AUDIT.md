@@ -104,6 +104,7 @@ Regression tests assert audit attribution and explicitly protect the established
 
 - Portfolio audit attribution and affected-item details.
 - IP-wide customer login throttling, bounded password verification input, and auth-attempt cleanup.
+- An additive D1 index on `customer_auth_attempts.attempted_at` to support retention cleanup without scanning the entire table.
 - Immutable SHA pins for the build-validation workflow actions.
 - Regression tests for customer login throttling and oversized password handling.
 - Regression tests for the audit event shape.
