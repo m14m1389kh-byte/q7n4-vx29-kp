@@ -6,7 +6,7 @@ import { makePortfolioCommitFiles, validatePortfolioImage } from "./portfolio-tr
 import { createPortfolioCommit } from "./github-git.js";
 import { cleanSocialLinks, validateSocialIcon } from "./social-policy.js";
 import { createOrder, listOrders, updateOrder, deleteOrder } from "./orders.js";
-import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, updateCustomerThreadStatus, customerUpdateProfile, adminSupportThreads, adminSupportMessages, adminReplySupport, listCustomerUsers } from "./customers.js";
+import { customerRegister, customerLogin, customerSession, customerLogout, customerFavorites, setCustomerFavorite, customerOrders, listCustomerThreads, customerThreadMessages, createCustomerThread, sendCustomerMessage, updateCustomerThreadStatus, customerUpdateProfile, adminSupportThreads, adminSupportMessages, adminReplySupport, listCustomerUsers, deleteCustomerThread, deleteAdminSupportThread } from "./customers.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -635,6 +635,7 @@ async function handle(request, env) {
       const statusMatch = path.match(new RegExp("^/api/customer/support/([a-f0-9-]{36})/status$", "i"));
       if (statusMatch && request.method === "PATCH") { const data = await readBody(2048); return json(await updateCustomerThreadStatus(env,user.id,statusMatch[1],data.status),200,headers); }
       const threadMatch = path.match(new RegExp("^/api/customer/support/([a-f0-9-]{36})(?:/messages)?$", "i"));
+      if (threadMatch && !path.endsWith("/messages") && request.method === "DELETE") return json(await deleteCustomerThread(env,user.id,threadMatch[1]),200,headers);
       if (threadMatch && path.endsWith("/messages") && request.method === "POST") {
         const data = await readBody(8192);
         return json(await sendCustomerMessage(env, user, threadMatch[1], data), 200, headers);
@@ -784,9 +785,15 @@ async function handle(request, env) {
       try { return json(await adminReplySupport(env, supportMatch[1], data, admin.email), 200, headers); }
       catch (error) { return json({ error: error.message === "thread_not_found" ? "thread_not_found" : "invalid_message" }, error.message === "thread_not_found" ? 404 : 400, headers); }
     }
+    if (supportMatch && !path.endsWith("/reply") && request.method === "DELETE") {
+      if (!permitted("orders:delete")) return json({ error: "forbidden" }, 403, headers);
+      try { return json(await deleteAdminSupportThread(env,supportMatch[1]),200,headers); }
+      catch (error) { return json({ error:"thread_not_found" },404,headers); }
+    }
     if (supportMatch && !path.endsWith("/reply") && request.method === "GET") {
       if (!permitted("orders:read")) return json({ error: "forbidden" }, 403, headers);
-      return json({ messages: await adminSupportMessages(env, supportMatch[1]) }, 200, headers);
+      try { return json({ messages: await adminSupportMessages(env, supportMatch[1]) }, 200, headers); }
+      catch (error) { return json({ error:"thread_not_found" },404,headers); }
     }
     if (path === "/api/orders" && request.method === "GET") {
       if (!permitted("orders:read")) return json({ error: "forbidden" }, 403, headers);
