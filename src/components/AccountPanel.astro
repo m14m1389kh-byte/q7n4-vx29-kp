@@ -62,7 +62,7 @@ const orderUrl = base + (fa ? 'fa/order/' : 'en/order/');
           <section data-chat hidden class="account-chat">
             <header class="account-chat-head"><div><h4 data-chat-title></h4><small data-chat-status></small></div><button type="button" class="btn btn-ghost account-compact-btn" data-chat-back>{fa ? 'بازگشت' : 'Back'}</button></header>
             <div data-chat-messages class="account-chat-messages" role="log" aria-live="polite"></div>
-            <div class="account-chat-actions"><button type="button" class="btn btn-ghost account-compact-btn" data-ticket-close>{fa ? 'بستن تیکت' : 'Close ticket'}</button><button type="button" class="btn btn-ghost account-compact-btn" data-ticket-reopen hidden>{fa ? 'بازگشایی تیکت' : 'Reopen ticket'}</button></div>
+            <div class="account-chat-actions"><button type="button" class="btn btn-ghost account-compact-btn" data-ticket-close>{fa ? 'بستن تیکت' : 'Close ticket'}</button><button type="button" class="btn btn-ghost account-compact-btn" data-ticket-delete hidden>{fa ? 'حذف تیکت' : 'Delete ticket'}</button></div>
             <form data-chat-form class="account-chat-composer">
               <textarea name="body" rows="2" maxlength="4000" required placeholder={fa ? 'پیام خود را بنویسید…' : 'Write a message…'}></textarea>
               <button class="btn primary" type="submit">{fa ? 'ارسال پیام' : 'Send message'}</button>
