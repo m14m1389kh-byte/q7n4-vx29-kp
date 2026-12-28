@@ -103,6 +103,9 @@ Regression tests assert audit attribution and explicitly protect the established
 ### Implemented in source
 
 - Portfolio audit attribution and affected-item details.
+- IP-wide customer login throttling, bounded password verification input, and auth-attempt cleanup.
+- Immutable SHA pins for the build-validation workflow actions.
+- Regression tests for customer login throttling and oversized password handling.
 - Regression tests for the audit event shape.
 - Regression tests that the login route continues to use the existing three stages and does not invoke OTP/TOTP.
 
