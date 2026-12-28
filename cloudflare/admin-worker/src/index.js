@@ -849,6 +849,61 @@ async function handle(request, env) {
       await recordSecurityEvent(env, "site_theme_updated", ip, { modes: ["light","dark"] });
       return json({ ok: true, updatedAt }, 200, headers);
     }
+
+    if (path === "/api/site/content" && request.method === "PUT") {
+      if (!permitted("content:update")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 160 * 1024);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      let data;
+      try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+      if (!Array.isArray(data?.changes) || data.changes.length < 1 || data.changes.length > 300) return json({ error: "invalid_content_changes" }, 400, headers);
+      const changes = new Map();
+      let totalLength = 0;
+      for (const change of data.changes) {
+        const key = typeof change?.key === "string" ? change.key : "";
+        const text = typeof change?.text === "string" ? change.text : null;
+        if (!/^\/[A-Za-z0-9/_-]{1,180}\|[a-z0-9:>():_-]{1,320}$/.test(key) || text === null || text.length > 5000 || [...text].some(character => { const code = character.charCodeAt(0); return code < 32 && code !== 9 && code !== 10 && code !== 13; })) {
+          return json({ error: "invalid_content_change" }, 400, headers);
+        }
+        totalLength += text.length;
+        if (totalLength > 100000 || changes.has(key)) return json({ error: "invalid_content_changes" }, 400, headers);
+        changes.set(key, text);
+      }
+      const ownerRepo = "/repos/" + env.GITHUB_OWNER + "/" + env.GITHUB_REPO;
+      let commitSha = "";
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const branch = env.GITHUB_BRANCH || "main";
+          const head = await githubApi(env, ownerRepo + "/git/ref/heads/" + encodeURIComponent(branch));
+          const file = await githubApi(env, ownerRepo + "/contents/public/data/content-overrides.json?ref=" + encodeURIComponent(branch));
+          const raw = atob(String(file.content || "").replace(/\s/g, ""));
+          const bytes = Uint8Array.from(raw, character => character.charCodeAt(0));
+          const current = JSON.parse(new TextDecoder().decode(bytes));
+          if (!current || current.version !== 1 || !current.entries || typeof current.entries !== "object") throw new Error("invalid_content_store");
+          const entries = { ...current.entries };
+          for (const [key, text] of changes) entries[key] = text;
+          const updatedAt = new Date().toISOString();
+          if (Object.keys(entries).length > 5000) return json({ error: "content_store_limit" }, 413, headers);
+          const next = { version: 1, updatedAt, entries };
+          const serialized = JSON.stringify(next, null, 2) + "\n";
+          if (serialized.length > 500000) return json({ error: "content_store_limit" }, 413, headers);
+          const files = new Map([["public/data/content-overrides.json", new TextEncoder().encode(serialized)]]);
+          commitSha = await createPortfolioCommit({
+            owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO, branch, token: env.GITHUB_TOKEN,
+            parentSha: head.object.sha, message: "Update site text content", files
+          });
+          try { await recordSecurityEvent(env, "site_content_updated", ip, { adminEmail: admin.email, changedFields: changes.size }); }
+          catch { console.error("ASFIYAE_SITE_CONTENT_AUDIT_WRITE_FAILED"); }
+          return json({ ok: true, commitSha, publication: "queued", updatedAt }, 202, headers);
+        } catch (error) {
+          if (error.message === "github_ref_conflict" && attempt < 2) continue;
+          if (error.message === "github_ref_conflict") return json({ error: "content_conflict" }, 409, headers);
+          if (error.message === "invalid_content_store") return json({ error: "content_store_unavailable" }, 503, headers);
+          throw error;
+        }
+      }
+      return json({ error: "content_conflict" }, 409, headers);
+    }
     if (path === "/api/site/social" && request.method === "GET") {
       if (!permitted("content:read")) return json({ error: "forbidden" }, 403, headers);
       try {
@@ -1095,7 +1150,7 @@ async function handle(request, env) {
       return json(items.filter(Boolean).sort((a,b) => b.at.localeCompare(a.at)), 200, headers);
     }
     if (path === "/api/publish-status" && request.method === "GET") {
-      if (!permitted("content:read")) return json({ error: "forbidden" }, 403, headers);
+      if (!permitted("content:read") && !permitted("content:update")) return json({ error: "forbidden" }, 403, headers);
       const sha = url.searchParams.get("sha") || "";
       if (!/^[a-f0-9]{40}$/.test(sha)) return json({ error: "invalid_commit_sha" }, 400, headers);
       try {
