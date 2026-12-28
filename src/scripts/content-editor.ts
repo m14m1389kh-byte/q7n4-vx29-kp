@@ -54,7 +54,7 @@ function addEditorStyles() {
   `;
   document.head.append(style);
 }
-function initEditor() {
+async function initEditor() {
   const token = (() => { try { return sessionStorage.getItem('asfiyae_admin_token') || ''; } catch { return ''; } })();
   const access = token ? await fetch(API + '/api/me', { headers: { authorization: 'Bearer ' + token } }).then(response => response.ok ? response.json() : null).catch(() => null) : null;
   if (!access || (!access.primary && !access.permissions?.includes('content:update'))) {
