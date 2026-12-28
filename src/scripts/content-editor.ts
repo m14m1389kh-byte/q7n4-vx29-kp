@@ -56,6 +56,15 @@ function addEditorStyles() {
 }
 function initEditor() {
   const token = (() => { try { return sessionStorage.getItem('asfiyae_admin_token') || ''; } catch { return ''; } })();
+  const access = token ? await fetch(API + '/api/me', { headers: { authorization: 'Bearer ' + token } }).then(response => response.ok ? response.json() : null).catch(() => null) : null;
+  if (!access || (!access.primary && !access.permissions?.includes('content:update'))) {
+    const notice = document.createElement('div');
+    notice.className = 'asfiyae-edit-ui';
+    notice.textContent = 'برای ویرایش زنده، ورود مدیر با دسترسی ویرایش محتوا لازم است.';
+    notice.style.cssText = 'position:fixed;inset:12px 12px auto 12px;z-index:2147483000;padding:12px;background:#7f1d1d;color:white;border-radius:12px;font:14px Tahoma,sans-serif';
+    document.body.append(notice);
+    return;
+  }
   addEditorStyles();
   const toolbar = document.createElement('div');
   toolbar.className = 'asfiyae-edit-ui asfiyae-edit-toolbar';
