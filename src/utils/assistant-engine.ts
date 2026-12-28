@@ -57,6 +57,32 @@ const CONCEPT_GROUPS = [
   ['ذخیره', 'save', 'store'],
   ['آدرس', 'نشانی', 'address', 'location'],
   ['شماره', 'تلفن', 'phone', 'telephone'],
+  ['طراحی', 'طرح', 'گرافیک', 'دیزاین', 'طراح', 'طراحی کردن', 'design', 'designer', 'graphic'],
+  ['برند', 'هویت بصری', 'نشان تجاری', 'لوگو', 'برندسازی', 'brand', 'branding', 'identity', 'logo'],
+  ['مشتری', 'کارفرما', 'سفارش دهنده', 'مخاطب', 'client', 'customer', 'buyer'],
+  ['فایل', 'مدرک', 'سند', 'پی دی اف', 'عکس', 'تصویر', 'document', 'file', 'pdf', 'image', 'photo'],
+  ['ارسال', 'فرستادن', 'آپلود', 'بارگذاری', 'بفرستم', 'بفرستید', 'send', 'upload', 'submit'],
+  ['اصلاح', 'تغییر', 'ویرایش', 'بازبینی', 'ادیت', 'دوباره کاری', 'revision', 'edit', 'change', 'modify'],
+  ['کیفیت', 'وضوح', 'رزولوشن', 'شفافیت', 'quality', 'resolution'],
+  ['محتوا', 'متن', 'نوشته', 'کپشن', 'سناریو', 'content', 'copy', 'caption', 'script'],
+  ['رایگان', 'مجانی', 'بدون هزینه', 'free', 'complimentary'],
+  ['پرداخت', 'واریز', 'کارت به کارت', 'تسویه', 'بیعانه', 'deposit', 'transfer', 'checkout'],
+  ['پشتیبانی', 'تیکت', 'پیگیری', 'شکایت', 'مشکل', 'راهنمایی', 'support', 'ticket', 'help', 'issue'],
+  ['ورود', 'لاگین', 'وارد شدن', 'ثبت نام', 'عضویت', 'حساب کاربری', 'login', 'sign in', 'register', 'account'],
+  ['حذف', 'پاک کردن', 'برداشتن', 'delete', 'remove'],
+  ['اضافه', 'افزودن', 'ثبت کردن', 'ایجاد', 'add', 'create', 'new'],
+  ['مقایسه', 'فرق', 'تفاوت', 'فرقش', 'difference', 'compare'],
+  ['مناسب', 'به درد', 'کاربرد', 'استفاده', 'suitable', 'use', 'usage'],
+  ['اندازه', 'ابعاد', 'سایز', 'نسبت تصویر', 'aspect ratio', 'dimensions'],
+  ['عمودی', 'پرتره', 'ایستاده', 'vertical', 'portrait'],
+  ['افقی', 'لندسکیپ', 'خوابیده', 'horizontal', 'landscape'],
+  ['اینستاگرام', 'اینستا', 'پیج', 'پست', 'استوری', 'instagram', 'post', 'story'],
+  ['تلگرام', 'کانال', 'گروه تلگرامی', 'telegram', 'channel'],
+  ['هوش مصنوعی', 'ای آی', 'ai', 'artificial intelligence'],
+  ['هزینه', 'خرج', 'خرجش', 'چند درمیاد', 'آب میخوره', 'آب میخوره', 'بودجه', 'price', 'cost', 'expense', 'budget'],
+  ['چقدر', 'چنده', 'چند', 'چند تومن', 'چند ریال', 'how much', 'how many'],
+  ['می‌سازید', 'میسازید', 'می‌سازین', 'میسازین', 'درست می‌کنید', 'درست میکنید', 'انجام می‌دید', 'انجام میدید', 'make', 'do', 'produce'],
+  ['چقدر طول می‌کشه', 'کی آماده میشه', 'کی تحویل میدید', 'چند روزه', 'how long', 'when ready'],
 ];
 const CONCEPT = new Map<string, string>();
 for (const group of CONCEPT_GROUPS) {
@@ -69,6 +95,12 @@ const words = (text: string) =>
 
 // فاصله‌ی ویرایشی؛ برای تحمل یک غلط تایپی در واژه‌های بلند (دو غلط در خیلی بلندها)
 function distance(a: string, b: string) {
+  if (a.length === b.length) {
+    const differences: number[] = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differences.push(i);
+    if (differences.length === 2 && differences[1] === differences[0] + 1 &&
+        a[differences[0]] === b[differences[1]] && a[differences[1]] === b[differences[0]]) return 1;
+  }
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
