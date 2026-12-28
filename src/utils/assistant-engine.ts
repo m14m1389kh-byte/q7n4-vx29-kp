@@ -22,6 +22,14 @@ export const normalize = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(/اب\s+میخوره/gu, 'ابمیخوره') // «آب» پس از یکسان‌سازی الف به «اب» تبدیل شده است
     .replace(/می\s+([\p{L}]+)/gu, 'می$1') // «می خوام» و «می سازید»
+    .replace(/نمی\s+([\p{L}]+)/gu, 'نمی$1')
+    .replace(/میخوام|میخام/gu, 'میخواهم')
+    .replace(/میخای|میخوای/gu, 'میخواهی')
+    .replace(/میخواد|میخاد/gu, 'میخواهد')
+    .replace(/میشه|می شه/gu, 'میشود')
+    .replace(/نمیشه|نمی شه/gu, 'نمیشود')
+    .replace(/رو\b/gu, 'را')
+    .replace(/تونو\b/gu, 'تان را')
     .replace(/([\p{L}])\1{2,}/gu, '$1$1') // کشیدن حروف در گفتار
     .trim();
 
@@ -107,17 +115,40 @@ function distance(a: string, b: string) {
   }
   return row[b.length];
 }
+function characterSimilarity(a: string, b: string) {
+  // Dice روی دوتایی‌های نویسه‌ای؛ برای خطای تایپی و شکل‌های نزدیک نوشتاری
+  const grams = (value: string) => {
+    const out = new Map<string, number>();
+    const padded = ` ${value} `;
+    for (let i = 0; i < padded.length - 1; i++) {
+      const gram = padded.slice(i, i + 2);
+      out.set(gram, (out.get(gram) ?? 0) + 1);
+    }
+    return out;
+  };
+  const x = grams(a), y = grams(b);
+  let overlap = 0, total = 0;
+  for (const [gram, count] of x) overlap += Math.min(count, y.get(gram) ?? 0);
+  for (const count of x.values()) total += count;
+  for (const count of y.values()) total += count;
+  return total ? (2 * overlap) / total : 0;
+}
+
 function alike(a: string, b: string) {
   if (a === b) return 1;
   // مترادف‌های شناخته‌شده امتیاز بالا می‌گیرند، اما معادل کامل محسوب نمی‌شوند.
-  if (concept(a) === concept(b)) return 0.88;
+  if (concept(a) === concept(b)) return 0.9;
   const short = Math.min(a.length, b.length);
-  if (short < 4) return 0;
-  if (a.startsWith(b) && a.length - b.length <= 3) return 0.9;
-  if (short < 5) return b.startsWith(a) && b.length - a.length <= 3 ? 0.9 : 0;
-  // پسوندها: «ویدیوی»، «posters»
-  if (b.startsWith(a) && b.length - a.length <= 3) return 0.9;
-  return distance(a, b) <= (short >= 8 ? 2 : 1) ? 0.8 : 0;
+  if (short < 3) return 0;
+  // پسوندهای صرفی و جمع، بدون پذیرش تطبیق‌های خیلی کوتاه
+  if ((a.startsWith(b) && a.length - b.length <= 4) ||
+      (b.startsWith(a) && b.length - a.length <= 4)) return 0.92;
+  const d = distance(a, b);
+  if (d <= (short >= 9 ? 2 : short >= 5 ? 1 : 0)) return 0.84;
+  // برای واژه‌های بلند، یک جابه‌جایی/حذف/افزودن و خطای مجاور را بهتر پوشش می‌دهد
+  const dice = characterSimilarity(a, b);
+  if (short >= 5 && dice >= 0.72) return 0.76;
+  return 0;
 }
 
 export function createMatcher(entries: Entry[]) {
