@@ -675,10 +675,15 @@ async function handle(request, env) {
       return json({ error: "order_submission_failed" }, 500, headers);
     }
   }
-  // Published assistant knowledge is read-only to visitors; only an authenticated administrator can replace it.
+  // Published assistant knowledge remains public/read-only; combine legacy content and all managed files.
   if (path === "/api/assistant/knowledge" && request.method === "GET") {
-    const markdown = await env.SECURITY_KV.get("assistant:knowledge");
-    return json({ active: !!markdown, markdown: markdown || "", updatedAt: await env.SECURITY_KV.get("assistant:knowledge:updated") }, 200, headers);
+    const legacy = await env.SECURITY_KV.get("assistant:knowledge") || "";
+    let manifest = { files: [] };
+    try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); } catch {}
+    const files = Array.isArray(manifest.files) ? manifest.files.filter(file => file && /^[a-f0-9]{24,64}$/i.test(file.id)) : [];
+    const contents = await Promise.all(files.map(file => env.SECURITY_KV.get("assistant:knowledge:file:" + file.id)));
+    const markdown = [legacy, ...contents.filter(Boolean)].filter(Boolean).join("\n\n");
+    return json({ active: !!markdown, markdown, updatedAt: manifest.updatedAt || await env.SECURITY_KV.get("assistant:knowledge:updated") }, 200, headers);
   }
   if (path === "/api/site/theme" && request.method === "GET") {
     const rawTheme = await env.SECURITY_KV.get("site:theme");
@@ -834,6 +839,65 @@ async function handle(request, env) {
       await env.SECURITY_KV.put("assistant:knowledge:updated", new Date().toISOString());
       await recordSecurityEvent(env, "assistant_knowledge_updated", ip, { characters: markdown.length });
       return json({ ok: true, characters: markdown.length }, 200, headers);
+    }
+    if (path === "/api/assistant/knowledge/files" && request.method === "GET") {
+      if (!permitted("assistant:knowledge")) return json({ error: "forbidden" }, 403, headers);
+      const legacy = await env.SECURITY_KV.get("assistant:knowledge") || "";
+      let manifest;
+      try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
+      catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
+      const files = Array.isArray(manifest.files) ? manifest.files.filter(file => file && /^[a-f0-9]{24,64}$/i.test(file.id)) : [];
+      const stored = await Promise.all(files.map(async file => ({ ...file, markdown: await env.SECURITY_KV.get("assistant:knowledge:file:" + file.id) || "" })));
+      const result = legacy ? [{ id: "legacy", name: "دانش قبلی.md", size: new TextEncoder().encode(legacy).length, updatedAt: await env.SECURITY_KV.get("assistant:knowledge:updated"), markdown: legacy, legacy: true }, ...stored] : stored;
+      return json({ files: result, limit: 20, maxFileBytes: 300 * 1024 }, 200, headers);
+    }
+    if (path === "/api/assistant/knowledge/files" && request.method === "POST") {
+      if (!permitted("assistant:knowledge")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 320 * 1024);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      let data; try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+      const name = typeof data.name === "string" ? data.name.trim().replace(/\\/g, "/").split("/").pop() : "";
+      const markdown = typeof data.markdown === "string" ? data.markdown.trim() : "";
+      if (!name || name.length > 120 || !/^[\\p{L}\\p{N} _().-]+\\.md$/iu.test(name) || !markdown || new TextEncoder().encode(markdown).length > 300 * 1024 || !/^##\\s+.{3,}/m.test(markdown)) return json({ error: "invalid_knowledge_file" }, 400, headers);
+      let manifest;
+      try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
+      catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
+      if (!Array.isArray(manifest.files)) manifest.files = [];
+      const legacy = await env.SECURITY_KV.get("assistant:knowledge");
+      if (manifest.files.length + (legacy ? 1 : 0) >= 20) return json({ error: "knowledge_file_limit_reached" }, 409, headers);
+      const id = crypto.randomUUID().replace(/-/g, "");
+      const updatedAt = new Date().toISOString();
+      const entry = { id, name, size: new TextEncoder().encode(markdown).length, updatedAt };
+      await env.SECURITY_KV.put("assistant:knowledge:file:" + id, markdown);
+      manifest.files.push(entry);
+      manifest.updatedAt = updatedAt;
+      await env.SECURITY_KV.put("assistant:knowledge:files", JSON.stringify(manifest));
+      await recordSecurityEvent(env, "assistant_knowledge_file_added", ip, { id, characters: markdown.length });
+      return json({ ok: true, file: entry }, 201, headers);
+    }
+    if (path === "/api/assistant/knowledge/files" && request.method === "DELETE") {
+      if (!permitted("assistant:knowledge")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 2048);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      let data; try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+      if (data.id === "legacy") {
+        const legacy = await env.SECURITY_KV.get("assistant:knowledge");
+        if (!legacy) return json({ error: "knowledge_file_not_found" }, 404, headers);
+        await env.SECURITY_KV.delete("assistant:knowledge");
+        await env.SECURITY_KV.delete("assistant:knowledge:updated");
+      } else {
+        if (typeof data.id !== "string" || !/^[a-f0-9]{32}$/i.test(data.id)) return json({ error: "invalid_knowledge_file" }, 400, headers);
+        let manifest;
+        try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
+        catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
+        if (!Array.isArray(manifest.files) || !manifest.files.some(file => file.id === data.id)) return json({ error: "knowledge_file_not_found" }, 404, headers);
+        manifest.files = manifest.files.filter(file => file.id !== data.id);
+        manifest.updatedAt = new Date().toISOString();
+        await env.SECURITY_KV.put("assistant:knowledge:files", JSON.stringify(manifest));
+        await env.SECURITY_KV.delete("assistant:knowledge:file:" + data.id);
+      }
+      await recordSecurityEvent(env, "assistant_knowledge_file_deleted", ip, { id: data.id });
+      return json({ ok: true }, 200, headers);
     }
     if (path === "/api/site/theme" && request.method === "PUT") {
       if (!permitted("site:theme")) return json({ error: "forbidden" }, 403, headers);
