@@ -36,7 +36,7 @@ jobs:
           sudo apt-get install --yes clamav clamav-freshclam
           sudo systemctl stop clamav-freshclam.service || true
           sudo freshclam --stdout
-          clamscan --recursive --infected --no-summary public/media/portfolio
+          clamscan --recursive --infected --no-summary public/media/portfolio public/media/social-icons
       - name: Build site for the GitHub Pages project URL
         env:
           BASE_PATH: /q7n4-vx29-kp/
