@@ -26,8 +26,8 @@ test("visual editor publishes bounded text-only changes through GitHub Pages", (
   assert.match(worker, /createPortfolioCommit\(/);
   assert.match(worker, /site_content_updated/);
   assert.match(editor, /contentEditable = 'plaintext-only'/);
-  assert.match(editor, /api\\/me/);
-  assert.match(editor, /access\\.permissions\\?\\.includes/);
+  assert.ok(editor.includes("API + '/api/me'"));
+  assert.ok(editor.includes("access.permissions?.includes('content:update')"));
   assert.match(editor, /\/api\/site\/content/);
   assert.match(editor, /\/api\/publish-status\?sha=/);
   assert.match(editor, /data\/content-overrides\.json/);
