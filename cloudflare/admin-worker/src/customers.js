@@ -45,15 +45,37 @@ export async function customerLogin(data, env, ip = 'unknown') {
   const email = cleanText(data?.email, 254).toLowerCase();
   const password = typeof data?.password === "string" ? data.password : "";
   const attemptKey = await sha256(String(ip) + "|" + email + "|" + env.SESSION_SECRET);
+  // A second IP-wide bucket prevents bypassing the account bucket by rotating email addresses.
+  const ipAttemptKey = await sha256(String(ip) + "|login-ip|" + env.SESSION_SECRET);
   const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-  const attempts = await env.ORDERS_DB.prepare("SELECT COUNT(*) AS total FROM customer_auth_attempts WHERE attempt_key=? AND kind='login' AND attempted_at>=?").bind(attemptKey,cutoff).first();
-  if (Number(attempts?.total || 0) >= 8) throw new Error("rate_limited");
-  const user = await env.ORDERS_DB.prepare("SELECT id,email,display_name,password_hash,status FROM customer_users WHERE email = ? COLLATE NOCASE").bind(email).first();
-  if (!user || user.status !== "active" || !await verifyPasswordHash(password, user.password_hash)) {
-    await env.ORDERS_DB.prepare("INSERT INTO customer_auth_attempts(attempt_key,kind,attempted_at) VALUES(?,'login',?)").bind(attemptKey,nowIso()).run();
+  // Prune expired unauthenticated attempts here as well; cleanup must not depend on an authenticated session.
+  await env.ORDERS_DB.prepare("DELETE FROM customer_auth_attempts WHERE attempted_at<?").bind(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).run();
+  const [accountAttempts, ipAttempts] = await Promise.all([
+    env.ORDERS_DB.prepare("SELECT COUNT(*) AS total FROM customer_auth_attempts WHERE attempt_key=? AND kind='login' AND attempted_at>=?").bind(attemptKey,cutoff).first(),
+    env.ORDERS_DB.prepare("SELECT COUNT(*) AS total FROM customer_auth_attempts WHERE attempt_key=? AND kind='login-ip' AND attempted_at>=?").bind(ipAttemptKey,cutoff).first()
+  ]);
+  if (Number(accountAttempts?.total || 0) >= 8 || Number(ipAttempts?.total || 0) >= 30) throw new Error("rate_limited");
+  const recordFailure = async () => {
+    const attemptedAt = nowIso();
+    await env.ORDERS_DB.batch([
+      env.ORDERS_DB.prepare("INSERT INTO customer_auth_attempts(attempt_key,kind,attempted_at) VALUES(?,'login',?)").bind(attemptKey,attemptedAt),
+      env.ORDERS_DB.prepare("INSERT INTO customer_auth_attempts(attempt_key,kind,attempted_at) VALUES(?,'login-ip',?)").bind(ipAttemptKey,attemptedAt)
+    ]);
+  };
+  // Match the registration limit and avoid spending PBKDF2 work on oversized input.
+  if (password.length > 256) {
+    await recordFailure();
     throw new Error("invalid_credentials");
   }
-  await env.ORDERS_DB.prepare("DELETE FROM customer_auth_attempts WHERE attempt_key=? AND kind='login'").bind(attemptKey).run();
+  const user = await env.ORDERS_DB.prepare("SELECT id,email,display_name,password_hash,status FROM customer_users WHERE email = ? COLLATE NOCASE").bind(email).first();
+  if (!user || user.status !== "active" || !await verifyPasswordHash(password, user.password_hash)) {
+    await recordFailure();
+    throw new Error("invalid_credentials");
+  }
+  await env.ORDERS_DB.batch([
+    env.ORDERS_DB.prepare("DELETE FROM customer_auth_attempts WHERE attempt_key=? AND kind='login'").bind(attemptKey),
+    env.ORDERS_DB.prepare("DELETE FROM customer_auth_attempts WHERE attempt_key=? AND kind='login-ip'").bind(ipAttemptKey)
+  ]);
   return createCustomerSession(user.id, env);
 }
 async function createCustomerSession(userId, env) {
