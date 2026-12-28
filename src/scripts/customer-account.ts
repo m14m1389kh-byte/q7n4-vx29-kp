@@ -9,6 +9,7 @@ if (panel) {
   let mode: 'login' | 'register' = 'login';
   let user: {id:string;email:string;displayName:string;phone?:string}|null = null;
   let activeThread = '';
+  let pendingSupport = false;
   let activeThreadStatus = 'open';
   let supportFilter: 'open' | 'closed' = 'open';
   let sessionToken = '';
@@ -120,7 +121,7 @@ if (panel) {
     user={id:userData.id,email:userData.email,displayName:userData.displayName,phone:userData.phone||''};
     $('[data-user-name]').textContent=user.displayName;$('[data-user-email]').textContent=user.email;
     const profile=$('[data-profile-form]') as HTMLFormElement; (profile.elements.namedItem('displayName') as HTMLInputElement).value=user.displayName; (profile.elements.namedItem('email') as HTMLInputElement).value=user.email; (profile.elements.namedItem('phone') as HTMLInputElement).value=user.phone||'';
-    setLoggedIn(true);setView('overview');
+    setLoggedIn(true);setView(pendingSupport?'support':'overview');pendingSupport=false;
     try {
       const data=await request('/api/customer/favorites');
       let guest:string[]=[];try{const saved=JSON.parse(localStorage.getItem('asfiyae-favorites')||'[]');if(Array.isArray(saved))guest=saved.filter((id:any)=>typeof id==='string');}catch{}
@@ -135,6 +136,11 @@ if (panel) {
     try { const data=await request('/api/customer/me');await enter(data.user); }
     catch { user=null;setLoggedIn(false); }
   }
+  document.addEventListener('asfiyae:open-support',()=>{
+    pendingSupport=true;
+    if(!panel.open)panel.showModal();
+    void refreshSession();
+  });
   document.querySelectorAll('[data-account-open]').forEach(button=>button.addEventListener('click',()=>{if(!panel.open)panel.showModal();void refreshSession();}));
   $('[data-account-close]').addEventListener('click',()=>panel.close());
   panel.addEventListener('click',event=>{if(event.target===panel)panel.close();});

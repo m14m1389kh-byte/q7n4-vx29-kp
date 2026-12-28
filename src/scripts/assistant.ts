@@ -106,18 +106,26 @@ export function start(host: HTMLElement) {
     return extra ? [msg, extra] : [msg];
   }
 
+  function supportAction() {
+    const action = button('as-link btn as-support-link', lang === 'fa' ? 'ارتباط با پشتیبانی' : 'Contact support', () => {
+      document.dispatchEvent(new CustomEvent('asfiyae:open-support'));
+    });
+    action.setAttribute('aria-label', lang === 'fa' ? 'ورود یا ثبت‌نام و رفتن به تیکت‌های پشتیبانی' : 'Sign in or register to open support tickets');
+    return action;
+  }
+
   function answer(text: string, known?: Item) {
     const found = known ? ({ type: 'answer', id: known.id } as const) : match(text);
     if (knowledgeMode) {
       if (found.type === 'answer') {
         const item = knowledgeItems.find((entry) => entry.id === found.id);
-        return item ? reply(item.a[lang] || item.a.fa) : reply(lang === 'fa' ? 'پاسخ این پرسش در دانش بارگذاری‌شده پیدا نشد.' : 'I could not find this answer in the uploaded knowledge.');
+        return item ? reply(item.a[lang] || item.a.fa) : reply(lang === 'fa' ? 'برای این پرسش در بانک اطلاعات پاسخ مرتبطی پیدا نکردم. پرسش خود را با پشتیبانی در میان بگذارید.' : 'I could not find a relevant answer in the knowledge base. Please contact support.', undefined, supportAction());
       }
       if (found.type === 'suggest') {
         const suggestions = found.ids.map((id) => knowledgeItems.find((entry) => entry.id === id)).filter((item): item is Item => !!item);
         return reply(lang === 'fa' ? 'منظورتان کدام‌یک از این موارد است؟' : 'Which of these topics do you mean?', undefined, questions(suggestions));
       }
-      return reply(lang === 'fa' ? 'برای این پرسش در فایل دانش بارگذاری‌شده پاسخ مرتبطی پیدا نکردم.' : 'I could not find a relevant answer in the uploaded knowledge.');
+      return reply(lang === 'fa' ? 'برای این پرسش در بانک اطلاعات پاسخ مرتبطی پیدا نکردم. پرسش خود را با پشتیبانی در میان بگذارید.' : 'I could not find a relevant answer in the knowledge base. Please contact support.', undefined, supportAction());
     }
     if (found.type === 'answer') {
       const item = byId.get(found.id)!;
@@ -219,9 +227,7 @@ export function start(host: HTMLElement) {
   log.append(top);
   // Fetch optional published knowledge in the background; it never blocks opening or the first reply.
   void loadKnowledge();
-  queue = respond(top, () => knowledgeMode
-    ? reply(lang === 'fa' ? 'سلام. پرسش خود را درباره اطلاعات ثبت‌شده بپرسید.' : 'Hello. Ask a question about the published information.')
-    : reply(data.texts.welcome[lang], undefined, categories())).then(() => top.remove());
+  queue = respond(top, () => reply(data.texts.welcome[lang], undefined, knowledgeMode ? undefined : categories())).then(() => top.remove());
   // پنجره پس از رسیدن شیوه‌نامه‌اش باز می‌شود
   // Styles and behavior are bundled with the page; the first click opens immediately.
   ready = true;

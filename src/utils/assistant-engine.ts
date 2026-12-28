@@ -20,6 +20,9 @@ export const normalize = (text: string) =>
     .replace(/[\u064b-\u065f\u0670\u0640]/g, '') // اعراب و کشیده
     .replace(/\u200c/g, '') // نیم‌فاصله: «می‌سازید» = «میسازید»
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/اب\s+میخوره/gu, 'ابمیخوره') // «آب» پس از یکسان‌سازی الف به «اب» تبدیل شده است
+    .replace(/می\s+([\p{L}]+)/gu, 'می$1') // «می خوام» و «می سازید»
+    .replace(/([\p{L}])\1{2,}/gu, '$1$1') // کشیدن حروف در گفتار
     .trim();
 
 // واژه‌های پرتکرار که موضوع سؤال را مشخص نمی‌کنند
@@ -29,7 +32,7 @@ const STOP = new Set(
       'the a an is are am do does did you your i me my we of to in on for and or can could would please what how where which with about it much',
   ).split(' '),
 );
-STOP.add('چجوری').add('چقدر').add('چقدره').add('چنده').add('کی').add('کار').add('انجام').add('امروز').add('کجاست').add('چیه');
+STOP.add('چجوری').add('میتونین').add('میتونید').add('برامون').add('واسه').add('واسم').add('چقدر').add('چقدره').add('چنده').add('کی').add('کار').add('انجام').add('امروز').add('کجاست').add('چیه');
 // پسوندهای رایج گفتاری: «آدرستون»، «کارهاتون»، «قیمتش»
 const SUFFIX = /(هایتان|هایتون|هاتون|هاتان|های|ها|تون|تان|مون|مان|شون|شان|ش)$/;
 const stem = (w: string) => (w.replace(SUFFIX, '').length >= 3 ? w.replace(SUFFIX, '') : w);
@@ -37,12 +40,12 @@ const stem = (w: string) => (w.replace(SUFFIX, '').length >= 3 ? w.replace(SUFFI
 // واژه‌نامه‌ی مفهومی دو‌زبانه: پرسش‌های هم‌معنا را حتی با واژه‌های متفاوت به یک مفهوم وصل می‌کند.
 // گروه‌ها عمداً محدود و موضوع‌محورند تا شباهت تصادفی باعث پاسخ اشتباه نشود.
 const CONCEPT_GROUPS = [
-  ['قیمت', 'هزینه', 'مبلغ', 'تعرفه', 'بها', 'نرخ', 'پرداخت', 'پرداختی', 'price', 'cost', 'pricing', 'fee', 'rate', 'pay', 'payment', 'paid'],
+  ['قیمت', 'هزینه', 'مبلغ', 'تعرفه', 'بها', 'نرخ', 'پرداخت', 'پرداختی', 'price', 'cost', 'pricing', 'fee', 'rate', 'pay', 'payment', 'paid', 'خرج', 'خرجش', 'درمیاد', 'آبمیخوره', 'اب', 'میخوره', 'پول', 'بودجه', 'expense', 'budget'],
   ['ویدیو', 'ویدئو', 'فیلم', 'کلیپ', 'تیزر', 'ریلز', 'video', 'clip', 'teaser', 'reel'],
   ['پوستر', 'poster'],
-  ['ساخت', 'ساختن', 'تولید', 'ایجاد', 'تهیه', 'درست', 'درستکردن', 'بساز', 'بسازید', 'میسازید', 'میسازین', 'میکنید', 'میکنی', 'create', 'make', 'produce'],
-  ['زمان', 'مدت', 'وقت', 'زمانبندی', 'time', 'duration', 'turnaround'],
-  ['تحویل', 'آماده', 'آمادهشدن', 'delivery', 'ready'],
+  ['ساخت', 'ساختن', 'تولید', 'ایجاد', 'تهیه', 'درست', 'درستکردن', 'بساز', 'بسازم', 'بسازید', 'بسازین', 'میسازم', 'میسازید', 'میسازین', 'میکنید', 'میکنی', 'میکنین', 'کنین', 'کنید', 'انجاممیدید', 'create', 'make', 'produce'],
+  ['زمان', 'مدت', 'وقت', 'زمانبندی', 'time', 'duration', 'turnaround', 'طول', 'میکشه', 'چقدرطولمیکشه', 'howlong'],
+  ['تحویل', 'آماده', 'آمادهشدن', 'delivery', 'ready', 'چندروزه', 'تحویلش'],
   ['تماس', 'ارتباط', 'contact', 'reach'],
   ['نمونه', 'مثال', 'نمونهکار', 'portfolio', 'example', 'sample'],
   ['دیدن', 'مشاهده', 'ببینم', 'ببینید', 'view', 'see'],
@@ -57,6 +60,26 @@ const CONCEPT_GROUPS = [
   ['ذخیره', 'save', 'store'],
   ['آدرس', 'نشانی', 'address', 'location'],
   ['شماره', 'تلفن', 'phone', 'telephone'],
+  ['طراحی', 'طرح', 'گرافیک', 'دیزاین', 'طراح', 'طراحی کردن', 'design', 'designer', 'graphic'],
+  ['برند', 'هویت بصری', 'نشان تجاری', 'لوگو', 'برندسازی', 'brand', 'branding', 'identity', 'logo'],
+  ['مشتری', 'کارفرما', 'سفارش دهنده', 'مخاطب', 'client', 'customer', 'buyer'],
+  ['فایل', 'مدرک', 'سند', 'پی دی اف', 'عکس', 'تصویر', 'document', 'file', 'pdf', 'image', 'photo'],
+  ['ارسال', 'فرستادن', 'آپلود', 'بارگذاری', 'بفرستم', 'بفرستید', 'send', 'upload', 'submit'],
+  ['اصلاح', 'تغییر', 'ویرایش', 'بازبینی', 'ادیت', 'دوباره کاری', 'revision', 'edit', 'change', 'modify'],
+  ['کیفیت', 'وضوح', 'رزولوشن', 'شفافیت', 'quality', 'resolution'],
+  ['محتوا', 'متن', 'نوشته', 'کپشن', 'سناریو', 'content', 'copy', 'caption', 'script'],
+  ['رایگان', 'مجانی', 'بدون هزینه', 'free', 'complimentary'],
+  ['پشتیبانی', 'تیکت', 'پیگیری', 'شکایت', 'مشکل', 'راهنمایی', 'support', 'ticket', 'help', 'issue'],
+  ['ورود', 'لاگین', 'وارد شدن', 'ثبت نام', 'عضویت', 'حساب کاربری', 'login', 'sign in', 'register', 'account'],
+  ['حذف', 'پاک کردن', 'برداشتن', 'delete', 'remove'],
+  ['اضافه', 'افزودن', 'ثبت کردن', 'add', 'new'],
+  ['مقایسه', 'فرق', 'تفاوت', 'فرقش', 'difference', 'compare'],
+  ['مناسب', 'به درد', 'کاربرد', 'استفاده', 'suitable', 'use', 'usage'],
+  ['عمودی', 'پرتره', 'ایستاده', 'vertical', 'portrait'],
+  ['افقی', 'لندسکیپ', 'خوابیده', 'horizontal', 'landscape'],
+  ['اینستاگرام', 'اینستا', 'پیج', 'پست', 'استوری', 'instagram', 'post', 'story'],
+  ['تلگرام', 'کانال', 'گروه تلگرامی', 'telegram', 'channel'],
+  ['هوش مصنوعی', 'ای آی', 'ai', 'artificial intelligence'],
 ];
 const CONCEPT = new Map<string, string>();
 for (const group of CONCEPT_GROUPS) {
@@ -69,6 +92,12 @@ const words = (text: string) =>
 
 // فاصله‌ی ویرایشی؛ برای تحمل یک غلط تایپی در واژه‌های بلند (دو غلط در خیلی بلندها)
 function distance(a: string, b: string) {
+  if (a.length === b.length) {
+    const differences: number[] = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differences.push(i);
+    if (differences.length === 2 && differences[1] === differences[0] + 1 &&
+        a[differences[0]] === b[differences[1]] && a[differences[1]] === b[differences[0]]) return 1;
+  }
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
