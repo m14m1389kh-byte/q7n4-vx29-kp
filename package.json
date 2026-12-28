@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "astro build && node scripts/generate-csp.mjs",
     "preview": "astro preview",
-    "test:security": "node --test cloudflare/admin-worker/test/*.test.js"
+    "test:security": "node --experimental-strip-types --test cloudflare/admin-worker/test/*.test.js"
   },
   "dependencies": {
     "astro": "^7.4.1",
