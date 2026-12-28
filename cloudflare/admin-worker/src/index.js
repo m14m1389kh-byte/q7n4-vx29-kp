@@ -858,7 +858,7 @@ async function handle(request, env) {
       let data; try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
       const name = typeof data.name === "string" ? data.name.trim().replace(/\\/g, "/").split("/").pop() : "";
       const markdown = typeof data.markdown === "string" ? data.markdown.trim() : "";
-      if (!name || name.length > 120 || !/^[\\p{L}\\p{N} _().-]+\\.md$/iu.test(name) || !markdown || new TextEncoder().encode(markdown).length > 300 * 1024 || !/^##\\s+.{3,}/m.test(markdown)) return json({ error: "invalid_knowledge_file" }, 400, headers);
+      if (!name || name.length > 120 || !/^[\p{L}\p{N} _().-]+\.md$/iu.test(name) || !markdown || new TextEncoder().encode(markdown).length > 300 * 1024 || !/^##\s+.{3,}/m.test(markdown)) return json({ error: "invalid_knowledge_file" }, 400, headers);
       let manifest;
       try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
       catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
