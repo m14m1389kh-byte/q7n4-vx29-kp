@@ -138,7 +138,8 @@ A passing static test suite does not establish that penetration testing has been
 5. Design and test an independent export/restore process for the standalone `SECURITY_KV` namespace, including settings, sessions, assistant knowledge, and security events. Do not assume Durable Object PITR covers this separate binding.
 6. Review the 5-day security-event retention and raw-IP access policy.
 7. Consider image decode-and-re-encode after malware scanning if the media workflow can support it without changing the public portfolio format.
-8. Enable main-branch protection with required pull requests and Build validation/Security checks; disallow force pushes.\n9. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
+8. Enable main-branch protection with required pull requests and Build validation/Security checks; disallow force pushes.
+9. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
 
 ## 7. Backup and recovery assessment
 
