@@ -58,6 +58,7 @@ The Worker uses two persistence systems: the security KV namespace for audit/ses
 - Sessions expire after eight hours absolute or 30 minutes of inactivity, are bound to the originating IP and administrator account, and are revoked on logout.
 - Authenticated administrators can inspect active sessions, revoke one session, revoke all other sessions, or revoke every session (including the current one).
 - Request bodies are streamed and bounded before parsing; declared Content-Length is not trusted as the only size check.
+- Customer account registration is limited to 5 attempts per IP per 15 minutes. Login is limited to 8 failed attempts per IP-and-email pair and 30 failed attempts per IP across email addresses in 15 minutes; passwords longer than 256 characters are rejected before PBKDF2 verification. Expired attempt rows are pruned using the `customer_auth_attempts_time` index.
 - A manual GitHub Actions workflow-dispatch runs non-destructive live checks for Pages security headers, API CORS, authentication boundaries and request-size/content-type enforcement. It does not submit incorrect credentials or risk blocking the operator IP.
 
 The public website and admin interface remain hosted on GitHub Pages. The Cloudflare Worker remains the private API and enforces authentication and authorization. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
