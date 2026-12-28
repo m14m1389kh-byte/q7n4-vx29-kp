@@ -38,6 +38,7 @@ Set repository Settings → Pages → Build and deployment → Source to **GitHu
 - Video entries use Aparat URLs and are embedded in the portfolio viewer.
 - Poster and video cover files support JPEG, PNG, WebP, GIF, and AVIF up to 8 MB, stored under `public/media/portfolio/`.
 - Metadata is stored in `data/projects.json`.
+- Assistant knowledge supports up to 20 Markdown files (300 KiB each) in `SECURITY_KV`. Administrators with `assistant:knowledge` permission can upload multiple files, inspect their stored contents, refresh the file list, and delete individual files. The public assistant endpoint combines all stored knowledge files; the legacy single-file entry remains available until explicitly deleted.
 - Saving content commits to the configured deployment branch, which starts the GitHub Pages deployment workflow.
 
 The Worker validates the origin, issues short-lived signed bearer sessions stored in the admin tab's session storage (avoiding cross-site cookie restrictions), validates project fields and supported image file signatures, and never returns the GitHub token to the browser. Administrator login and invalid-session failures are tracked in the SQLite-backed SecurityGuard Durable Object over rolling 24-hour and 30-day windows. Reaching a threshold triggers a one-day automatic IP cooldown; the primary administrator can extend a block for 1 day, 1 week, 1 month, 1 year, or indefinitely.
