@@ -680,6 +680,7 @@ async function handle(request, env) {
     const legacy = await env.SECURITY_KV.get("assistant:knowledge") || "";
     let manifest = { files: [] };
     try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); } catch {}
+    if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) manifest = { files: [] };
     const files = Array.isArray(manifest.files) ? manifest.files.filter(file => file && /^[a-f0-9]{24,64}$/i.test(file.id)) : [];
     const contents = await Promise.all(files.map(file => env.SECURITY_KV.get("assistant:knowledge:file:" + file.id)));
     const markdown = [legacy, ...contents.filter(Boolean)].filter(Boolean).join("\n\n");
@@ -846,6 +847,7 @@ async function handle(request, env) {
       let manifest;
       try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
       catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
+      if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return json({ error: "knowledge_manifest_unavailable" }, 503, headers);
       const files = Array.isArray(manifest.files) ? manifest.files.filter(file => file && /^[a-f0-9]{24,64}$/i.test(file.id)) : [];
       const stored = await Promise.all(files.map(async file => ({ ...file, markdown: await env.SECURITY_KV.get("assistant:knowledge:file:" + file.id) || "" })));
       const result = legacy ? [{ id: "legacy", name: "دانش قبلی.md", size: new TextEncoder().encode(legacy).length, updatedAt: await env.SECURITY_KV.get("assistant:knowledge:updated"), markdown: legacy, legacy: true }, ...stored] : stored;
@@ -862,6 +864,7 @@ async function handle(request, env) {
       let manifest;
       try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
       catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
+      if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return json({ error: "knowledge_manifest_unavailable" }, 503, headers);
       if (!Array.isArray(manifest.files)) manifest.files = [];
       const legacy = await env.SECURITY_KV.get("assistant:knowledge");
       if (manifest.files.length + (legacy ? 1 : 0) >= 20) return json({ error: "knowledge_file_limit_reached" }, 409, headers);
@@ -890,6 +893,7 @@ async function handle(request, env) {
         let manifest;
         try { manifest = JSON.parse(await env.SECURITY_KV.get("assistant:knowledge:files") || '{"files":[]}'); }
         catch { return json({ error: "knowledge_manifest_unavailable" }, 503, headers); }
+        if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return json({ error: "knowledge_manifest_unavailable" }, 503, headers);
         if (!Array.isArray(manifest.files) || !manifest.files.some(file => file.id === data.id)) return json({ error: "knowledge_file_not_found" }, 404, headers);
         manifest.files = manifest.files.filter(file => file.id !== data.id);
         manifest.updatedAt = new Date().toISOString();
