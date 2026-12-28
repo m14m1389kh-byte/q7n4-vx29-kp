@@ -6,7 +6,7 @@ export type Match =
   | { type: 'suggest'; ids: string[] }
   | { type: 'none' };
 
-const ANSWER = 0.72; // کمتر از این پاسخ مستقیم داده نمی‌شود
+const ANSWER = 0.65; // پاسخ مستقیم فقط با پوشش کافی و برتری روشن نسبت به گزینه‌ی بعدی
 const SUGGEST = 0.45; // کمتر از این حتی پیشنهاد هم داده نمی‌شود
 
 export const normalize = (text: string) =>
