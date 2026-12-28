@@ -26,7 +26,17 @@ const about: Record<string, Record<Lang, string>> = {
       <ul class="sp-grid">
         {social.map((s) => (
           <li class="soc-card">
-            <span class={`sp-icon ic-${s.id}`}>{socialLogos[s.icon] || socialLogos[s.id] ? <span class="soc-logo-wrap" set:html={socialLogos[s.icon] || socialLogos[s.id]} /> : icons[s.id] ? <svg class="soc-glyph" viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} /> : s.title[lang].slice(0, 1)}</span>
+            <span class={`sp-icon ic-${s.id}`}>
+              <span class="social-icon-motion">
+                {s.icon?.startsWith('media/social-icons/')
+                  ? <img class="social-icon-upload" src={asset(s.icon)} alt="" />
+                  : socialLogos[s.icon] || socialLogos[s.id]
+                    ? <span class="soc-logo-wrap" set:html={socialLogos[s.icon] || socialLogos[s.id]} />
+                    : icons[s.id]
+                      ? <svg class="soc-glyph" viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} />
+                      : s.title[lang].slice(0, 1)}
+              </span>
+            </span>
             <h2>{s.title[lang]}</h2>
             <p>{about[s.id]?.[lang]}</p>
             {s.url
@@ -49,6 +59,9 @@ const about: Record<string, Record<Lang, string>> = {
   .sp-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
   .sp-grid li { display: flex; flex-direction: column; align-items: center; gap: .75rem; width: min(100%, 20rem); padding: 2rem 1.5rem 1.5rem; border: 1px solid var(--border); border-radius: 1.5rem; text-align: center; }
   .sp-icon { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 1.4rem; background: var(--grad); color: #fff; }
+  .sp-icon .social-icon-motion { width: 100%; height: 100%; }
+  .sp-icon .social-icon-upload { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 1.1rem; }
+  .sp-icon .soc-logo-wrap, .sp-icon .soc-logo-wrap svg { display: block; width: 100%; height: 100%; }
   svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   h2 { margin: 0; font-size: 1.25rem; }
   .sp-grid p { flex: 1; margin: 0; color: var(--muted); font-size: .9rem; }
