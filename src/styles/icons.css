@@ -48,10 +48,10 @@
 /* کره‌ی زمین: نصف‌النهار می‌چرخد */
 :is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-globe path:nth-of-type(1) { transform-origin: 12px 12px; animation: ic-globe 1.2s cubic-bezier(.45, 0, .25, 1); }
 /* شبکه‌های اجتماعی: حرکت نرم اختصاصی روی لوگوی برداری هر شبکه */
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-rubika .soc-logo { animation: ic-rubika-turn .95s cubic-bezier(.45, 0, .25, 1); transform-origin: center; }
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-bale .soc-logo { animation: ic-bale-pop .8s cubic-bezier(.34, 1.45, .45, 1); transform-origin: center; }
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-eitaa .soc-logo { animation: ic-eitaa-swirl 1.05s cubic-bezier(.45, 0, .25, 1); transform-origin: center; }
-:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat .soc-logo { animation: ic-aparat-reel 1.15s cubic-bezier(.45, 0, .25, 1); transform-origin: center; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-rubika .soc-logo { animation: ic-rubika-turn 1.35s cubic-bezier(.45, 0, .25, 1); transform-origin: center; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-bale .soc-logo { animation: ic-bale-pop 1.15s cubic-bezier(.34, 1.45, .45, 1); transform-origin: center; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-eitaa .soc-logo { animation: ic-eitaa-swirl 1.45s cubic-bezier(.45, 0, .25, 1); transform-origin: center; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat .soc-logo { animation: ic-aparat-reel 1.6s cubic-bezier(.45, 0, .25, 1); transform-origin: center; }
 
 /* پخش ویدیو */
 .pf-open:is(:hover, :focus-visible, .ic-go) .pf-play path { animation: ic-nudge .9s; }
