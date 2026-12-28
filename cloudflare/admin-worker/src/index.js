@@ -1150,7 +1150,7 @@ async function handle(request, env) {
       return json(items.filter(Boolean).sort((a,b) => b.at.localeCompare(a.at)), 200, headers);
     }
     if (path === "/api/publish-status" && request.method === "GET") {
-      if (!permitted("content:read")) return json({ error: "forbidden" }, 403, headers);
+      if (!permitted("content:read") && !permitted("content:update")) return json({ error: "forbidden" }, 403, headers);
       const sha = url.searchParams.get("sha") || "";
       if (!/^[a-f0-9]{40}$/.test(sha)) return json({ error: "invalid_commit_sha" }, 400, headers);
       try {
