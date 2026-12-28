@@ -87,7 +87,9 @@ No SQL/NoSQL injection path was identified in the reviewed Worker data access: D
 
 ## 4. Hardening implemented in this change
 
-Customer authentication now includes an IP-wide failed-login bucket in addition to the existing per-IP-and-email bucket, so rotating email addresses does not bypass the 15-minute limit. Password input above the existing 256-character registration ceiling is rejected before PBKDF2 verification, and expired unauthenticated auth-attempt rows are pruned on register/login requests.\n\nPortfolio transaction audit events now include:
+Customer authentication now includes an IP-wide failed-login bucket in addition to the existing per-IP-and-email bucket, so rotating email addresses does not bypass the 15-minute limit. Password input above the existing 256-character registration ceiling is rejected before PBKDF2 verification, and expired unauthenticated auth-attempt rows are pruned on register/login requests.
+
+Portfolio transaction audit events now include:
 
 - The authenticated administrator email responsible for the transaction.
 - Exact slugs added, updated, and removed.
