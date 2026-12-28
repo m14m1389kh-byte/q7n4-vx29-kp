@@ -26,6 +26,7 @@ export async function customerRegister(data, env, ip = 'unknown') {
   if (displayName.length < 2 || displayName.length > 80) throw new Error("invalid_name");
   if (password.length < 12 || password.length > 256) throw new Error("weak_password");
   const attemptKey = await sha256(String(ip) + "|register|" + env.SESSION_SECRET);
+  await env.ORDERS_DB.prepare("DELETE FROM customer_auth_attempts WHERE attempted_at<?").bind(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).run();
   const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   const attempts = await env.ORDERS_DB.prepare("SELECT COUNT(*) AS total FROM customer_auth_attempts WHERE attempt_key=? AND kind='register' AND attempted_at>=?").bind(attemptKey,cutoff).first();
   if (Number(attempts?.total || 0) >= 5) throw new Error("rate_limited");
