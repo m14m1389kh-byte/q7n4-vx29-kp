@@ -20,14 +20,13 @@ function elementKey(element) {
   return location.pathname + '|' + parts.reverse().join('>');
 }
 function directTextNode(element) {
-  if (element.children.length) return null;
   const nodes = [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim());
   return nodes.length === 1 ? nodes[0] : null;
 }
 function isEditableElement(element) {
   if (!(element instanceof HTMLElement) || EXCLUDED.has(element.tagName)) return false;
   if (element.closest('[aria-hidden="true"],[data-no-edit],.asfiyae-edit-ui,[contenteditable="true"]')) return false;
-  if (!['H1','H2','H3','H4','H5','P','DIV','BUTTON','SPAN','A','LI','STRONG','EM','SMALL','LABEL','BLOCKQUOTE','FIGCAPTION','DT','DD','TIME'].includes(element.tagName)) return false;
+  if (!['H1','H2','H3','H4','H5','P','DIV','BUTTON','SPAN','A','LI','STRONG','EM','SMALL','LABEL','BLOCKQUOTE','FIGCAPTION','DT','DD','TIME','SUMMARY'].includes(element.tagName)) return false;
   return !!directTextNode(element) && element.getClientRects().length > 0;
 }
 function applyOverrides() {
@@ -43,14 +42,15 @@ function addEditorStyles() {
   style.dataset.noEdit = 'true';
   style.textContent = `
     .asfiyae-edit-ui{font:13px/1.5 Tahoma,system-ui,sans-serif!important;z-index:2147483000!important}
-    .asfiyae-edit-toolbar{position:fixed;inset:12px 12px auto 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#101827;color:#fff;border:1px solid #41516a;border-radius:14px;box-shadow:0 10px 40px #0005}
-    .asfiyae-edit-toolbar strong{margin-inline-end:auto}
+    .asfiyae-edit-toolbar{position:fixed;inset:auto 12px 12px auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(760px,calc(100vw - 24px));padding:9px 12px;background:#101827;color:#fff;border:1px solid #41516a;border-radius:14px;box-shadow:0 10px 40px #0005}
+    .asfiyae-edit-toolbar strong{margin-inline-end:auto;max-width:180px}
     .asfiyae-edit-toolbar button{border:0;border-radius:9px;padding:8px 13px;background:#2563eb;color:white;cursor:pointer}
+    @media(max-width:600px){.asfiyae-edit-toolbar{inset:auto 8px 8px 8px;justify-content:center;gap:6px;padding:8px}.asfiyae-edit-toolbar strong{flex-basis:100%;max-width:none;text-align:center}.asfiyae-edit-toolbar button{padding:7px 9px;font-size:12px}.asfiyae-edit-status{inset:auto 8px 104px 8px;max-width:none}}
     .asfiyae-edit-toolbar button[data-action="discard"]{background:#35445b}
     .asfiyae-edit-pencil{position:fixed;width:28px;height:28px;padding:0;border:1px solid #fff;border-radius:9px;background:#2563eb;color:#fff;box-shadow:0 2px 10px #0003;cursor:pointer;font-size:17px;line-height:26px;text-align:center}
     .asfiyae-edit-target{outline:2px dashed #2563eb!important;outline-offset:3px!important;cursor:text!important}
     .asfiyae-edit-target[contenteditable="plaintext-only"]{background:#2563eb0d!important}
-    .asfiyae-edit-status{position:fixed;inset:auto 12px 12px 12px;padding:9px 13px;border-radius:10px;background:#101827;color:#fff;box-shadow:0 5px 24px #0004}
+    .asfiyae-edit-status{position:fixed;inset:auto auto 76px 12px;max-width:min(420px,calc(100vw - 24px));padding:9px 13px;border-radius:10px;background:#101827;color:#fff;box-shadow:0 5px 24px #0004}
   `;
   document.head.append(style);
 }
@@ -112,7 +112,7 @@ async function initEditor() {
       pencils.set(element, button);
       position(element, button);
       element.addEventListener('input', () => {
-        const text = element.innerText ?? element.textContent ?? '';
+        const text = directTextNode(element)?.nodeValue?.trim() ?? element.innerText ?? element.textContent ?? '';
         dirty.set(key, { text, element });
         updateCount();
       });
@@ -129,6 +129,17 @@ async function initEditor() {
     });
   };
   const reposition = () => pencils.forEach((button, element) => position(element, button));
+  // Keep edit mode active while navigating between every same-origin page and menu route.
+  const preserveEditMode = event => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!link || link.hasAttribute('download')) return;
+    let target;
+    try { target = new URL(link.href, location.href); } catch { return; }
+    if (target.origin !== location.origin) return;
+    target.searchParams.set('asfiyae-edit', '1');
+    link.href = target.pathname + target.search + target.hash;
+  };
+  document.addEventListener('click', preserveEditMode, true);
   addEventListener('scroll', reposition, { passive: true });
   addEventListener('resize', reposition);
   const observer = new MutationObserver(records => {

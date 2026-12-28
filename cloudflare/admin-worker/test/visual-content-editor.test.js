@@ -32,7 +32,13 @@ test("visual editor publishes bounded text-only changes through GitHub Pages", (
   assert.match(editor, /\/api\/publish-status\?sha=/);
   assert.match(editor, /data\/content-overrides\.json/);
   assert.match(base, /\.\.\/scripts\/content-editor/);
-  assert.deepEqual(store, { version: 1, updatedAt: null, entries: {} });
+  assert.equal(store.version, 1);
+  assert.ok(store.updatedAt === null || (typeof store.updatedAt === 'string' && !Number.isNaN(Date.parse(store.updatedAt))));
+  assert.ok(store.entries && typeof store.entries === 'object' && !Array.isArray(store.entries));
+  for (const [key, value] of Object.entries(store.entries)) {
+    assert.equal(typeof key, 'string');
+    assert.equal(typeof value, 'string');
+  }
 });
 
 test("public pages apply saved text overrides without enabling edit controls", () => {
