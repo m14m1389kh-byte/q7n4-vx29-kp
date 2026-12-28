@@ -6,7 +6,7 @@ export type Match =
   | { type: 'suggest'; ids: string[] }
   | { type: 'none' };
 
-const ANSWER = 0.72; // کمتر از این پاسخ مستقیم داده نمی‌شود
+const ANSWER = 0.65; // پاسخ مستقیم فقط با پوشش کافی و برتری روشن نسبت به گزینه‌ی بعدی
 const SUGGEST = 0.45; // کمتر از این حتی پیشنهاد هم داده نمی‌شود
 
 export const normalize = (text: string) =>
@@ -26,13 +26,44 @@ export const normalize = (text: string) =>
 const STOP = new Set(
   normalize(
     'و یا در به از که را رو با برای تا هم یک این ان آن است هست هستید هستیم دارید دارم داره ایا آیا چه چی چیه چیست چطور چگونه کدام کجا میشه می شود شود کنم کنید کنیم میکنم میکنید میکنیم بدهم بدم دهید میدهید میدید خواهم میخواهم میخوام شما تان تون من ما لطفا ' +
-      'the a an is are am do does did you your i me my we of to in on for and or can could would please what how where which with about it',
+      'the a an is are am do does did you your i me my we of to in on for and or can could would please what how where which with about it much',
   ).split(' '),
 );
 STOP.add('چجوری').add('چقدر').add('چقدره').add('چنده').add('کی').add('کار').add('انجام').add('امروز').add('کجاست').add('چیه');
 // پسوندهای رایج گفتاری: «آدرستون»، «کارهاتون»، «قیمتش»
 const SUFFIX = /(هایتان|هایتون|هاتون|هاتان|های|ها|تون|تان|مون|مان|شون|شان|ش)$/;
 const stem = (w: string) => (w.replace(SUFFIX, '').length >= 3 ? w.replace(SUFFIX, '') : w);
+
+// واژه‌نامه‌ی مفهومی دو‌زبانه: پرسش‌های هم‌معنا را حتی با واژه‌های متفاوت به یک مفهوم وصل می‌کند.
+// گروه‌ها عمداً محدود و موضوع‌محورند تا شباهت تصادفی باعث پاسخ اشتباه نشود.
+const CONCEPT_GROUPS = [
+  ['قیمت', 'هزینه', 'مبلغ', 'تعرفه', 'بها', 'نرخ', 'پرداخت', 'پرداختی', 'price', 'cost', 'pricing', 'fee', 'rate', 'pay', 'payment', 'paid'],
+  ['ویدیو', 'ویدئو', 'فیلم', 'کلیپ', 'تیزر', 'ریلز', 'video', 'clip', 'teaser', 'reel'],
+  ['پوستر', 'poster'],
+  ['ساخت', 'ساختن', 'تولید', 'ایجاد', 'تهیه', 'درست', 'درستکردن', 'بساز', 'بسازید', 'میسازید', 'میسازین', 'میکنید', 'میکنی', 'create', 'make', 'produce'],
+  ['زمان', 'مدت', 'وقت', 'زمانبندی', 'time', 'duration', 'turnaround'],
+  ['تحویل', 'آماده', 'آمادهشدن', 'delivery', 'ready'],
+  ['تماس', 'ارتباط', 'contact', 'reach'],
+  ['نمونه', 'مثال', 'نمونهکار', 'portfolio', 'example', 'sample'],
+  ['دیدن', 'مشاهده', 'ببینم', 'ببینید', 'view', 'see'],
+  ['سایز', 'ابعاد', 'اندازه', 'فرمت', 'قالب', 'size', 'dimension', 'format'],
+  ['شبکه', 'network'],
+  ['اجتماعی', 'مجازی', 'social'],
+  ['شروع', 'آغاز', 'تأسیس', 'تاسیس', 'start', 'begin', 'founded'],
+  ['سفارش', 'order'],
+  ['درخواست', 'request'],
+  ['گروه', 'مجموعه', 'تیم', 'group', 'team'],
+  ['علاقهمندی', 'پسند', 'favorite', 'bookmark'],
+  ['ذخیره', 'save', 'store'],
+  ['آدرس', 'نشانی', 'address', 'location'],
+  ['شماره', 'تلفن', 'phone', 'telephone'],
+];
+const CONCEPT = new Map<string, string>();
+for (const group of CONCEPT_GROUPS) {
+  const canonical = normalize(group[0]).replaceAll(' ', '');
+  for (const value of group) CONCEPT.set(normalize(value).replaceAll(' ', ''), canonical);
+}
+const concept = (word: string) => CONCEPT.get(word) ?? word;
 const words = (text: string) =>
   normalize(text).split(' ').filter((w) => w && !STOP.has(w)).map(stem).filter((w) => !STOP.has(w));
 
@@ -49,6 +80,8 @@ function distance(a: string, b: string) {
 }
 function alike(a: string, b: string) {
   if (a === b) return 1;
+  // مترادف‌های شناخته‌شده امتیاز بالا می‌گیرند، اما معادل کامل محسوب نمی‌شوند.
+  if (concept(a) === concept(b)) return 0.88;
   const short = Math.min(a.length, b.length);
   if (short < 4) return 0;
   if (a.startsWith(b) && a.length - b.length <= 3) return 0.9;
