@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "eitaa",
+    "title": {
+      "fa": "ایتا",
+      "en": "Eitaa"
+    },
+    "url": "https://eitaa.com/Asfyae",
+    "icon": "media/social-icons/eitaa.webp"
+  }
+]
