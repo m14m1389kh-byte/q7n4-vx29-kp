@@ -82,6 +82,7 @@ There is no application SQL database or Supabase integration in the reviewed imp
 | A-06 | Low/Medium | Passive ZAP baseline findings were previously non-blocking. | The `continue-on-error` override has been removed; ZAP errors now fail the security job. The `-I` option still treats warnings as informational. This is a passive baseline, not an active penetration test. |
 | A-07 | Low | Security events include raw IP addresses and administrator identifiers and are retained for 5 days. Access is restricted, but this is still personal/security-sensitive data. | Existing operational behavior; retention/privacy review recommended |
 | A-08 | Medium | Standalone Cloudflare KV data has no repository-managed independent export/restore process. | Cloudflare SQLite-backed Durable Objects provide 30-day point-in-time recovery for each object. This covers the `SecurityGuard` SQLite records, not the separate `SECURITY_KV` namespace. Durable Object export is for one object at a time and is not a fleet backup. KV export/restore and an actual recovery drill remain outstanding; see the backup section below. |
+| A-09 | Medium | The live GitHub API reports that the `main` branch is not protected. Direct pushes can bypass pull-request review and required CI checks. | Identified; configure a repository ruleset requiring pull requests and the Build validation and Security checks before merge, and disallow force pushes. This setting was not changed during the code-only hardening. |
 
 No SQL/NoSQL injection path was identified in the reviewed Worker data access: Durable Object SQL calls use bound parameters. No public database service or client-side privileged database key was found in the reviewed architecture.
 
@@ -137,7 +138,7 @@ A passing static test suite does not establish that penetration testing has been
 5. Design and test an independent export/restore process for the standalone `SECURITY_KV` namespace, including settings, sessions, assistant knowledge, and security events. Do not assume Durable Object PITR covers this separate binding.
 6. Review the 5-day security-event retention and raw-IP access policy.
 7. Consider image decode-and-re-encode after malware scanning if the media workflow can support it without changing the public portfolio format.
-8. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
+8. Enable main-branch protection with required pull requests and Build validation/Security checks; disallow force pushes.\n9. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
 
 ## 7. Backup and recovery assessment
 
