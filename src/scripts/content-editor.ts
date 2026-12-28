@@ -59,7 +59,7 @@ function initEditor() {
   addEditorStyles();
   const toolbar = document.createElement('div');
   toolbar.className = 'asfiyae-edit-ui asfiyae-edit-toolbar';
-  toolbar.innerHTML = '<strong>ویرایش زندهٔ محتوای سایت</strong><span data-count>۰ تغییر</span><button type="button" data-action="save">ذخیره و انتشار</button><button type="button" data-action="discard">لغو تغییرات</button>';
+  toolbar.innerHTML = '<strong>ویرایش زندهٔ محتوای سایت</strong><span data-count>۰ تغییر</span><button type="button" data-action="save">ذخیره و انتشار</button><button type="button" data-action="discard">لغو تغییرات</button><button type="button" data-action="admin">بازگشت به پنل</button>';
   document.body.append(toolbar);
   const status = document.createElement('div');
   status.className = 'asfiyae-edit-ui asfiyae-edit-status';
@@ -128,6 +128,7 @@ function initEditor() {
   });
   observer.observe(document.body, { childList: true, subtree: true });
   scan();
+  toolbar.querySelector('[data-action="admin"]').addEventListener('click', () => { location.href = BASE + 'admin/'; });
   toolbar.querySelector('[data-action="discard"]').addEventListener('click', () => {
     dirty.forEach(({ element }, key) => {
       element.textContent = overrides[key] ?? element.dataset.originalText ?? '';
