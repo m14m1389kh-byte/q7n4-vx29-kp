@@ -78,14 +78,17 @@ There is no application SQL database or Supabase integration in the reviewed imp
 | A-02 | Medium | The administrator bearer token is held in browser session storage and is therefore readable by same-origin JavaScript. A successful XSS could steal an active token. | Retained: the Pages site and Worker API are on different sites (`github.io` and `workers.dev`); moving to a cross-site HttpOnly cookie would require credentialed CORS and browser third-party/partitioned-cookie support, which is not a safe drop-in change. A first-party custom domain and compatibility testing are prerequisites. |
 | A-03 | Medium (accepted constraint) | MFA is not active in the login route. The user explicitly requires the current login stages to remain unchanged, so this review does not add MFA or another step. | Intentionally unchanged |
 | A-04 | Medium | Portfolio media is publicly hosted and signature-validated. | ClamAV scanning is now a blocking step in the GitHub Pages deployment workflow. Decode-and-re-encode remains a separate future control. |
-| A-05 | Low/Medium | Mutable GitHub Actions tags could change the code executed by CI. | The first-party actions used by the security and Pages workflows are pinned to full 40-character commit SHAs; Dependabot continues to monitor GitHub Actions updates. |
+| A-05 | Low/Medium | Mutable GitHub Actions tags could change the code executed by CI. | The actions used by the security, Pages, and build-validation workflows are pinned to verified full 40-character commit SHAs; Dependabot continues to monitor GitHub Actions updates. |
 | A-06 | Low/Medium | Passive ZAP baseline findings were previously non-blocking. | The `continue-on-error` override has been removed; ZAP errors now fail the security job. The `-I` option still treats warnings as informational. This is a passive baseline, not an active penetration test. |
-| A-07 | Low | Security events include raw IP addresses and administrator identifiers and are retained for 30 days. Access is restricted, but this is still personal/security-sensitive data. | Existing operational behavior; retention/privacy review recommended |
+| A-07 | Low | Security events include raw IP addresses and administrator identifiers and are retained for 5 days. Access is restricted, but this is still personal/security-sensitive data. | Existing operational behavior; retention/privacy review recommended |
 | A-08 | Medium | Standalone Cloudflare KV data has no repository-managed independent export/restore process. | Cloudflare SQLite-backed Durable Objects provide 30-day point-in-time recovery for each object. This covers the `SecurityGuard` SQLite records, not the separate `SECURITY_KV` namespace. Durable Object export is for one object at a time and is not a fleet backup. KV export/restore and an actual recovery drill remain outstanding; see the backup section below. |
+| A-09 | Medium | The live GitHub API reports that the `main` branch is not protected. Direct pushes can bypass pull-request review and required CI checks. | Identified; configure a repository ruleset requiring pull requests and the Build validation and Security checks before merge, and disallow force pushes. This setting was not changed during the code-only hardening. |
 
 No SQL/NoSQL injection path was identified in the reviewed Worker data access: Durable Object SQL calls use bound parameters. No public database service or client-side privileged database key was found in the reviewed architecture.
 
 ## 4. Hardening implemented in this change
+
+Customer authentication now includes an IP-wide failed-login bucket in addition to the existing per-IP-and-email bucket, so rotating email addresses does not bypass the 15-minute limit. Password input above the existing 256-character registration ceiling is rejected before PBKDF2 verification, and expired unauthenticated auth-attempt rows are pruned on register/login requests.
 
 Portfolio transaction audit events now include:
 
@@ -101,6 +104,10 @@ Regression tests assert audit attribution and explicitly protect the established
 ### Implemented in source
 
 - Portfolio audit attribution and affected-item details.
+- IP-wide customer login throttling, bounded password verification input, and auth-attempt cleanup.
+- An additive D1 index on `customer_auth_attempts.attempted_at` to support retention cleanup without scanning the entire table.
+- Immutable SHA pins for the build-validation workflow actions.
+- Regression tests for customer login throttling and oversized password handling.
 - Regression tests for the audit event shape.
 - Regression tests that the login route continues to use the existing three stages and does not invoke OTP/TOTP.
 
@@ -111,7 +118,7 @@ Regression tests assert audit attribution and explicitly protect the established
 
 ### CI verification after the additional hardening
 
-- Must be re-run for the updated workflow pins, ClamAV scan, and blocking ZAP policy before merge.
+- Must pass on the current pull request revision before merge; production smoke and passive ZAP run on the subsequent push to `main`.
 
 A passing static test suite does not establish that penetration testing has been completed.
 
@@ -129,9 +136,10 @@ A passing static test suite does not establish that penetration testing has been
 3. Keep the passive ZAP report and investigate any warning/error; errors now block the security workflow.
 4. Use the Cloudflare SQLite Durable Object 30-day PITR capability as a recovery option for the `SecurityGuard` SQLite object instances; document bookmarks and restoration approvals before a recovery.
 5. Design and test an independent export/restore process for the standalone `SECURITY_KV` namespace, including settings, sessions, assistant knowledge, and security events. Do not assume Durable Object PITR covers this separate binding.
-6. Review the 30-day security-event retention and raw-IP access policy.
+6. Review the 5-day security-event retention and raw-IP access policy.
 7. Consider image decode-and-re-encode after malware scanning if the media workflow can support it without changing the public portfolio format.
-8. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
+8. Enable main-branch protection with required pull requests and Build validation/Security checks; disallow force pushes.
+9. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
 
 ## 7. Backup and recovery assessment
 
