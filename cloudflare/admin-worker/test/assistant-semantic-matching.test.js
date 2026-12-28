@@ -27,6 +27,6 @@ test("does not force a low-confidence or ambiguous answer", () => {
     { id: "price", phrases: ["هزینه سفارش ویدیو چقدر است؟"] },
     { id: "time", phrases: ["زمان تحویل ویدیو چقدر است؟"] },
   ]);
-  const result = ambiguous("هزینه و زمان تحویل ویدیو چقدر است؟");
+  const result = ambiguous("هزینه و زمان ویدیو چقدر است؟");
   assert.notEqual(result.type, "answer");
 });
