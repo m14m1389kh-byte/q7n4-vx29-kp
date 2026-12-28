@@ -7,7 +7,7 @@ const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8")
 const admin = readFileSync(new URL("public/admin/index.html", root), "utf8");
 const base = readFileSync(new URL("src/layouts/Base.astro", root), "utf8");
 const editor = readFileSync(new URL("src/scripts/content-editor.ts", root), "utf8");
-const store = JSON.parse(readFileSync(new URL("data/content-overrides.json", root), "utf8"));
+const store = JSON.parse(readFileSync(new URL("public/data/content-overrides.json", root), "utf8"));
 
 test("visual editor is available only through the authorized admin content permission", () => {
   assert.match(admin, /data-view="content"/);
