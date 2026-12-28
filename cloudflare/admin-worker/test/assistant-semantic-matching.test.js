@@ -14,6 +14,9 @@ test("recognizes Persian paraphrases through concept synonyms", () => {
   assert.deepEqual(matcher("کلیپ هم درست می‌کنید؟"), { type: "answer", id: "video" });
   assert.deepEqual(matcher("مدت آماده شدن پروژه چقدره؟"), { type: "answer", id: "time" });
   assert.deepEqual(matcher("چطور می‌تونم باهاتون تماس بگیرم؟"), { type: "answer", id: "contact" });
+  assert.deepEqual(matcher("این کار چقدر آب میخوره؟"), { type: "answer", id: "price" });
+  assert.deepEqual(matcher("قیمتش چند درمیاد؟"), { type: "answer", id: "price" });
+  assert.deepEqual(matcher("ویدیو رو می‌تونین برامون درست کنین؟"), { type: "answer", id: "video" });
 });
 
 test("recognizes English synonyms without weakening language normalization", () => {
