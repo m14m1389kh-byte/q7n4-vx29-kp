@@ -80,14 +80,14 @@ There is no application SQL database or Supabase integration in the reviewed imp
 | A-04 | Medium | Portfolio media is publicly hosted and signature-validated. | ClamAV scanning is now a blocking step in the GitHub Pages deployment workflow. Decode-and-re-encode remains a separate future control. |
 | A-05 | Low/Medium | Mutable GitHub Actions tags could change the code executed by CI. | The first-party actions used by the security and Pages workflows are pinned to full 40-character commit SHAs; Dependabot continues to monitor GitHub Actions updates. |
 | A-06 | Low/Medium | Passive ZAP baseline findings were previously non-blocking. | The `continue-on-error` override has been removed; ZAP errors now fail the security job. The `-I` option still treats warnings as informational. This is a passive baseline, not an active penetration test. |
-| A-07 | Low | Security events include raw IP addresses and administrator identifiers and are retained for 30 days. Access is restricted, but this is still personal/security-sensitive data. | Existing operational behavior; retention/privacy review recommended |
+| A-07 | Low | Security events include raw IP addresses and administrator identifiers and are retained for 5 days. Access is restricted, but this is still personal/security-sensitive data. | Existing operational behavior; retention/privacy review recommended |
 | A-08 | Medium | Standalone Cloudflare KV data has no repository-managed independent export/restore process. | Cloudflare SQLite-backed Durable Objects provide 30-day point-in-time recovery for each object. This covers the `SecurityGuard` SQLite records, not the separate `SECURITY_KV` namespace. Durable Object export is for one object at a time and is not a fleet backup. KV export/restore and an actual recovery drill remain outstanding; see the backup section below. |
 
 No SQL/NoSQL injection path was identified in the reviewed Worker data access: Durable Object SQL calls use bound parameters. No public database service or client-side privileged database key was found in the reviewed architecture.
 
 ## 4. Hardening implemented in this change
 
-Portfolio transaction audit events now include:
+Customer authentication now includes an IP-wide failed-login bucket in addition to the existing per-IP-and-email bucket, so rotating email addresses does not bypass the 15-minute limit. Password input above the existing 256-character registration ceiling is rejected before PBKDF2 verification, and expired unauthenticated auth-attempt rows are pruned on register/login requests.\n\nPortfolio transaction audit events now include:
 
 - The authenticated administrator email responsible for the transaction.
 - Exact slugs added, updated, and removed.
@@ -111,7 +111,7 @@ Regression tests assert audit attribution and explicitly protect the established
 
 ### CI verification after the additional hardening
 
-- Must be re-run for the updated workflow pins, ClamAV scan, and blocking ZAP policy before merge.
+- Must pass on the current pull request revision before merge; production smoke and passive ZAP run on the subsequent push to `main`.
 
 A passing static test suite does not establish that penetration testing has been completed.
 
@@ -129,7 +129,7 @@ A passing static test suite does not establish that penetration testing has been
 3. Keep the passive ZAP report and investigate any warning/error; errors now block the security workflow.
 4. Use the Cloudflare SQLite Durable Object 30-day PITR capability as a recovery option for the `SecurityGuard` SQLite object instances; document bookmarks and restoration approvals before a recovery.
 5. Design and test an independent export/restore process for the standalone `SECURITY_KV` namespace, including settings, sessions, assistant knowledge, and security events. Do not assume Durable Object PITR covers this separate binding.
-6. Review the 30-day security-event retention and raw-IP access policy.
+6. Review the 5-day security-event retention and raw-IP access policy.
 7. Consider image decode-and-re-encode after malware scanning if the media workflow can support it without changing the public portfolio format.
 8. Continue scheduled dependency audits, CodeQL analysis, and non-destructive production smoke tests.
 
